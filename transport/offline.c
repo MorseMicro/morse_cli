@@ -40,9 +40,9 @@ static void offline_error(int error_code, char *error_msg)
  * @return              0 on success otherwise relevant error.
  */
 static int offline_parse(struct morsectrl_transport **transport,
-                           bool debug,
-                           const char *iface_opts,
-                           const char *cfg_opts)
+                         bool debug,
+                         const char *iface_opts,
+                         const char *cfg_opts)
 {
     static struct morsectrl_offline_transport offline_transport;
     offline_transport.common.debug = debug;
@@ -77,15 +77,15 @@ static int offline_deinit(struct morsectrl_transport *transport)
 }
 
 static struct morsectrl_transport_buff *offline_alloc(struct morsectrl_transport *transport,
-                                                        size_t size)
+                                                      size_t size)
 {
     offline_error(-ETRANSERR, "Offline transport does not support this");
     return NULL;
 }
 
 static int offline_send(struct morsectrl_transport *transport,
-                         struct morsectrl_transport_buff *req,
-                         struct morsectrl_transport_buff *resp)
+                        struct morsectrl_transport_buff *req,
+                        struct morsectrl_transport_buff *resp)
 {
     offline_error(-ETRANSERR, "Offline transport does not support this");
     return -ETRANSERR;
@@ -112,6 +112,7 @@ static const struct morsectrl_transport_ops offline_ops = {
     .reset_device = NULL,
     .get_ifname = NULL,
     .connect = NULL,
+    .disconnect = NULL,
 };
 
 REGISTER_TRANSPORT(offline_ops);

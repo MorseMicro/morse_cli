@@ -14,7 +14,7 @@ Q = @
 endif
 
 
-override MORSECTRL_VERSION_STRING = "rel_mm8108_2_1_0_2026_Jul_01"
+override MORSECTRL_VERSION_STRING = "rel_mm6108_2_2_2_2026_Sep_23"
 DEFAULT_INTERFACE_NAME ?= "wlan0"
 PKG_CONFIG ?= pkg-config
 
@@ -40,6 +40,7 @@ SRCS := morsectrl.c
 SRCS += config_file.c
 SRCS += elf_file_load.c
 SRCS += command.c
+SRCS += error_codes.c
 SRCS += version.c
 SRCS += hw_version.c
 SRCS += stats.c
@@ -80,8 +81,10 @@ SRCS += tcp_periodic.c
 SRCS += tx_polar.c
 SRCS += medium_eval.c
 SRCS += connect.c
+SRCS += disconnect.c
 SRCS += hmi.c
 SRCS += rtc.c
+SRCS += gpio.c
 SRCS += $(STATS_DECODER_SRCS)
 
 SRCS += transport/transport.c
@@ -202,7 +205,7 @@ all: morse_cli
 CLIENT_OBJS = $(patsubst %.c, %_cli.o, $(LINUX_SRCS) $(SRCS))
 CLIENT_OBJS_WIN = $(patsubst %.c, %_cli_win.o, $(SRCS) $(WIN_SRCS))
 
-%_cli.o: %.c $(DEPS)
+%_cli.o: %.c $(DEPS) Makefile
 	@echo Compiling $<
 	$(Q) $(CC) $(MORSE_CLI_CFLAGS) $(LINUX_CFLAGS) -c -o $@ $<
 
@@ -212,7 +215,7 @@ morse_cli: $(CLIENT_OBJS)
 		$(MORSE_CLI_LDFLAGS) $(LINUX_LDFLAGS)
 
 
-%_cli_win.o: %.c $(DEPS)
+%_cli_win.o: %.c $(DEPS) Makefile
 	@echo Compiling $<
 	$(Q) $(WIN_CC) $(MORSE_CLI_CFLAGS) $(WIN_CFLAGS) -c -o $@ $<
 

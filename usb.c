@@ -34,12 +34,11 @@ static int usb_ndr_reset_cmd(libusb_device_handle *handle)
 {
     int ret;
     int size;
-    unsigned char cmd_buf[MORSE_CMD_SIZE] = {0};
+    unsigned char cmd_buf[MORSE_CMD_SIZE] = { 0 };
 
     cmd_buf[0] = MORSE_CMD_RESET;
 
-    ret = libusb_bulk_transfer(handle, MORSE_BULK_OUT_EP,
-        cmd_buf, MORSE_CMD_SIZE, &size, 0);
+    ret = libusb_bulk_transfer(handle, MORSE_BULK_OUT_EP, cmd_buf, MORSE_CMD_SIZE, &size, 0);
 
     if (ret < 0)
     {
@@ -90,13 +89,14 @@ int usb_ndr_reset(void)
     }
     else if (found_morse_dev)
     {
-        morse_usb_handle = libusb_open_device_with_vid_pid(NULL,
-            MORSE_ID_VENDOR, MORSE_MM810X_PRODUCT_ID);
+        morse_usb_handle =
+            libusb_open_device_with_vid_pid(NULL, MORSE_ID_VENDOR, MORSE_MM81XX_PRODUCT_ID);
 
         if (morse_usb_handle == NULL)
         {
             mctrl_err("Failed to open device %04x:%04x\n",
-                MORSE_ID_VENDOR, MORSE_MM810X_PRODUCT_ID);
+                      MORSE_ID_VENDOR,
+                      MORSE_MM81XX_PRODUCT_ID);
             goto cleanup;
         }
 

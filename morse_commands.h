@@ -11,6 +11,7 @@
 #define MORSE_COMMANDS_H_
 
 #include <stdint.h>
+#include "morse_error.h"
 
 #ifdef MORSE_WIN_BUILD
 #include <winsock2.h>
@@ -20,7 +21,7 @@
 #define PACKED                 __attribute__((packed))
 
 #define MORSE_CMD_SEMVER_MAJOR 57
-#define MORSE_CMD_SEMVER_MINOR 13
+#define MORSE_CMD_SEMVER_MINOR 20
 #define MORSE_CMD_SEMVER_PATCH 0
 
 #define MORSE_CMD_TYPE_REQ     BIT(0)
@@ -71,6 +72,10 @@ enum morse_cmd_id
     MORSE_CMD_ID_HMI_CREATE_TRIGGER = 0x0781,
     MORSE_CMD_ID_HMI_CREATE_ACTION = 0x0782,
     MORSE_CMD_ID_HMI_FIRE_TRIGGER = 0x0783,
+    MORSE_CMD_ID_HMI_GET_STATE = 0x0784,
+    MORSE_CMD_ID_HMI_GET_TRIGGER = 0x0785,
+    MORSE_CMD_ID_HMI_GET_ACTION = 0x0786,
+    MORSE_CMD_ID_HMI_GET_LINKS = 0x0787,
 
     /* Stats commands starting at 0x2000 */
     MORSE_CMD_ID_HOST_STATS_LOG = 0x2007,
@@ -107,6 +112,7 @@ enum morse_cmd_id
     /* Test commands starting at 0x8000 */
     MORSE_CMD_ID_OTP = 0x8014,
     MORSE_CMD_ID_MAX_AMPDU_LENGTH = 0x8016,
+    MORSE_CMD_ID_GPIO_CONTROL = 0x811B,
     MORSE_CMD_ID_MEDIUM_EVAL = 0x811C,
 
     /* The get/set parameter command at 0x003E */
@@ -1467,6 +1473,119 @@ struct PACKED morse_cmd_resp_hmi_fire_trigger
 };
 
 /**
+ * @brief Request message for HMI_GET_STATE
+ *
+ * Request the HMI state summary.
+ */
+struct PACKED morse_cmd_req_hmi_get_state
+{
+};
+
+/**
+ * @brief Response message for HMI_GET_STATE
+ *
+ * Current HMI object counts.
+ */
+struct PACKED morse_cmd_resp_hmi_get_state
+{
+    /** Number of triggers configured. */
+    __le32 n_triggers;
+    /** Number of actions configured. */
+    __le32 n_actions;
+    /** Number of trigger/action links configured. */
+    __le32 n_links;
+};
+
+/**
+ * @brief Request message for HMI_GET_TRIGGER
+ *
+ * Get a configured trigger.
+ */
+struct PACKED morse_cmd_req_hmi_get_trigger
+{
+    /** Index of the trigger to fetch (0..n_triggers-1). */
+    __le16 index;
+};
+
+/**
+ * @brief Response message for HMI_GET_TRIGGER
+ *
+ * The requested trigger. Layout of param_buff depends on trigger_type.
+ */
+struct PACKED morse_cmd_resp_hmi_get_trigger
+{
+    /** ID assigned to this trigger at creation. */
+    uint8_t trigger_id;
+    /** Trigger type (morse_cmd_hmi_trigger_type). */
+    uint8_t trigger_type;
+    /** Length of trigger params in param_buff. */
+    __le16 param_len;
+    /** Trigger parameter buffer (layout determined by trigger_type). */
+    uint8_t param_buff[];
+};
+
+/**
+ * @brief Request message for HMI_GET_ACTION
+ *
+ * Get a configured action.
+ */
+struct PACKED morse_cmd_req_hmi_get_action
+{
+    /** Index of the action to fetch (0..n_actions-1). */
+    __le16 index;
+};
+
+/**
+ * @brief Response message for HMI_GET_ACTION
+ *
+ * The requested action. Layout of param_buff depends on action_type.
+ */
+struct PACKED morse_cmd_resp_hmi_get_action
+{
+    /** ID assigned to this action at creation. */
+    uint8_t action_id;
+    /** Action type (morse_cmd_hmi_action_type). */
+    uint8_t action_type;
+    /** Length of action params in param_buff. */
+    __le16 param_len;
+    /** Action parameter buffer (layout determined by action_type). */
+    uint8_t param_buff[];
+};
+
+/**
+ * A single HMI trigger/action link.
+ */
+struct PACKED morse_cmd_hmi_link
+{
+    /** Trigger ID. */
+    uint8_t trigger_id;
+    /** Action ID. */
+    uint8_t action_id;
+};
+
+/**
+ * @brief Request message for HMI_GET_LINKS
+ *
+ * Request all HMI links.
+ */
+struct PACKED morse_cmd_req_hmi_get_links
+{
+};
+
+/**
+ * @brief Response message for HMI_GET_LINKS
+ *
+ * All configured trigger/action links.
+ */
+struct PACKED morse_cmd_resp_hmi_get_links
+{
+    /** Number of links returned. */
+    __le32 n_links;
+    /** The configured links. */
+    struct morse_cmd_hmi_link links[];
+};
+
+/**
  * @brief Request message for SET_LISTEN_INTERVAL
  */
 struct PACKED morse_cmd_req_set_listen_interval
@@ -1910,6 +2029,43 @@ struct PACKED morse_cmd_req_max_ampdu_length
     __sle32 n_bytes;
 };
 
+
+#define MORSE_CMD_GPIO_CTRL_FLAG_HIGH           BIT(2)
+#define MORSE_CMD_GPIO_CTRL_FLAG_OUTPUT         BIT(3)
+#define MORSE_CMD_GPIO_CTRL_FLAG_SPEED          BIT(4)
+#define MORSE_CMD_GPIO_CTRL_FLAG_PULLUP         BIT(5)
+#define MORSE_CMD_GPIO_CTRL_FLAG_FORCE_RESERVED BIT(6)
+#define MORSE_CMD_GPIO_CTRL_MASK                3
+
+enum morse_cmd_gpio_control_opcode
+{
+    MORSE_CMD_GPIO_CONTROL_OPCODE_STATE = 1,
+    MORSE_CMD_GPIO_CONTROL_OPCODE_MODE = 2,
+    MORSE_CMD_GPIO_CONTROL_OPCODE_INFO = 3,
+};
+
+/**
+ * @brief Request message for GPIO_CONTROL
+ */
+struct PACKED morse_cmd_req_gpio_control
+{
+    /** Command flags defined by morse_cmd_gpio_control_flag */
+    __le32 flags;
+    /** Pin flags specifying which GPIO to configure/fetch */
+    __le32 pin_mask;
+};
+
+/**
+ * @brief Response message for GPIO_CONTROL
+ */
+struct PACKED morse_cmd_resp_gpio_control
+{
+    /** Command flags defined by morse_cmd_gpio_control_flag */
+    __le32 flags;
+    /** Pin flags specifying which GPIO to configure/fetch */
+    __le32 pin_mask;
+};
+
 /**
  * @brief Request message for MEDIUM_EVAL
  */
@@ -1978,7 +2134,9 @@ enum morse_cmd_param_id
     MORSE_CMD_PARAM_ID_SCAN_INTERVAL_BASE_S = 35,
     /** Maximum interval between scans when reconnecting (FullMAC only). */
     MORSE_CMD_PARAM_ID_SCAN_INTERVAL_LIMIT_S = 36,
-    MORSE_CMD_PARAM_ID_LAST = 37,
+    /** Enable/Disable feedback for each MPDU in an AMPDU. */
+    MORSE_CMD_PARAM_ID_AMPDU_FEEDBACK = 37,
+    MORSE_CMD_PARAM_ID_LAST = 38,
 };
 
 /**

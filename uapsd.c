@@ -17,12 +17,12 @@
 #include "command.h"
 #include "utilities.h"
 
-#define AUTO_TRIGGER_DISABLED           ((uint8_t)0)
-#define AUTO_TRIGGER_ENABLED            ((uint8_t)1)
-#define AUTO_TRIGGER_FLAG_DEFAULT       ((uint8_t)0xFF)
-#define AUTO_TRIGGER_TIMEOUT_MIN        (100U)
-#define AUTO_TRIGGER_TIMEOUT_MAX        (10000U)
-#define AUTO_TRIGGER_TIMEOUT_DEFAULT    (0U)
+#define AUTO_TRIGGER_DISABLED        ((uint8_t)0)
+#define AUTO_TRIGGER_ENABLED         ((uint8_t)1)
+#define AUTO_TRIGGER_FLAG_DEFAULT    ((uint8_t)0xFF)
+#define AUTO_TRIGGER_TIMEOUT_MIN     (100U)
+#define AUTO_TRIGGER_TIMEOUT_MAX     (10000U)
+#define AUTO_TRIGGER_TIMEOUT_DEFAULT (0U)
 
 static struct
 {
@@ -32,12 +32,21 @@ static struct
 
 int uapsd_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "U-APSD auto trigger frame control",
-        args.enable = arg_rex1("a", NULL, MM_ARGTABLE_ENABLE_REGEX, MM_ARGTABLE_ENABLE_DATATYPE, 0,
-            "Enable/disable auto trigger frame"),
-        args.timeout = arg_rint0("t", "timeout", "<duration>",
-            AUTO_TRIGGER_TIMEOUT_MIN, AUTO_TRIGGER_TIMEOUT_MAX,
-            "Timeout at which a trigger frame is sent when enabled (ms)"));
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "U-APSD auto trigger frame control",
+        args.enable = arg_rex1("a",
+                               NULL,
+                               MM_ARGTABLE_ENABLE_REGEX,
+                               MM_ARGTABLE_ENABLE_DATATYPE,
+                               0,
+                               "Enable/disable auto trigger frame"),
+        args.timeout = arg_rint0("t",
+                                 "timeout",
+                                 "<duration>",
+                                 AUTO_TRIGGER_TIMEOUT_MIN,
+                                 AUTO_TRIGGER_TIMEOUT_MAX,
+                                 "Timeout at which a trigger frame is sent when enabled (ms)"));
     return 0;
 }
 
@@ -54,7 +63,9 @@ int uapsd(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*rsp));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_uapsd_config);
     rsp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_uapsd_config);
@@ -84,8 +95,7 @@ int uapsd(struct morsectrl *mors, int argc, char *argv[])
         req->auto_trigger_timeout = htole32(args.timeout->ival[0]);
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_UAPSD_CONFIG,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_UAPSD_CONFIG, req_tbuff, rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);

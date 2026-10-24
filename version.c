@@ -30,16 +30,18 @@ int version(struct morsectrl *mors, int argc, char *argv[])
 
     cmd_tbuff = morsectrl_transport_cmd_alloc(mors->transport, 0);
     /* Allocate space for the resp, the max version str len and a null character */
-    rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*version) +
-                    sizeof(version->version[0]) * (MORSE_CMD_MAX_VERSION_LEN) + 1);
+    rsp_tbuff = morsectrl_transport_resp_alloc(
+        mors->transport,
+        sizeof(*version) + sizeof(version->version[0]) * (MORSE_CMD_MAX_VERSION_LEN) + 1);
 
     if (!cmd_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     version = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_get_version);
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_VERSION,
-                                 cmd_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_VERSION, cmd_tbuff, rsp_tbuff);
 exit:
     if (ret >= 0)
     {

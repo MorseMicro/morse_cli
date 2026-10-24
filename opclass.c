@@ -15,7 +15,7 @@
 #include "utilities.h"
 
 #define GLOBAL_OP_CLASS_MIN 48
-#define GLOBAL_OP_CLASS_MAX 77
+#define GLOBAL_OP_CLASS_MAX 196
 
 static struct
 {
@@ -25,10 +25,16 @@ static struct
 
 int opclass_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Set S1G operating class for S1G operation element",
-    args.s1g_op_class = arg_int1(NULL, NULL, "<S1G opclass>", "S1G operating class"),
-    args.prim_chan_global = arg_rint0("l", NULL, NULL, GLOBAL_OP_CLASS_MIN, GLOBAL_OP_CLASS_MAX,
-        "Global operating class for primary channel"));
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Set S1G operating class for S1G operation element",
+        args.s1g_op_class = arg_int1(NULL, NULL, "<S1G opclass>", "S1G operating class"),
+        args.prim_chan_global = arg_rint0("l",
+                                          NULL,
+                                          NULL,
+                                          GLOBAL_OP_CLASS_MIN,
+                                          GLOBAL_OP_CLASS_MAX,
+                                          "Global operating class for primary channel"));
     return 0;
 }
 
@@ -43,7 +49,9 @@ int opclass(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_s1g_op_class);
 
@@ -54,8 +62,10 @@ int opclass(struct morsectrl *mors, int argc, char *argv[])
         req->prim_opclass = args.prim_chan_global->ival[0];
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_S1G_OP_CLASS,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_SET_S1G_OP_CLASS,
+                                 req_tbuff,
+                                 rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);

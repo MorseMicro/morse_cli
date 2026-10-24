@@ -38,8 +38,8 @@
 
 #include "slip.h"
 
-#define SEQNUM_LEN                  (4)
-#define CRC_LEN                     (2)
+#define SEQNUM_LEN (4)
+#define CRC_LEN    (2)
 
 static const struct morsectrl_transport_ops tcp_slip_ops;
 
@@ -68,7 +68,6 @@ static struct tcp_slip_data *tcp_slip_get_data(struct morsectrl_transport *trans
     return &tcp_slip_transport->tcp_slip;
 }
 
-
 /**
  * @brief Prints an error message if possible.
  *
@@ -91,9 +90,9 @@ static void tcp_slip_error(int error_code, char *error_msg)
  * @return              0 on success otherwise relevant error.
  */
 static int tcp_slip_parse(struct morsectrl_transport **transport,
-                           bool debug,
-                           const char *iface_opts,
-                           const char *cfg_opts)
+                          bool debug,
+                          const char *iface_opts,
+                          const char *cfg_opts)
 {
     struct tcp_slip_data *tcp_slip_data;
     const char *hostname_end;
@@ -147,7 +146,6 @@ config_syntax_error:
     return -ETRANSNOMEM;
 }
 
-
 /**
  * @brief Initalise an SLIP over TCP socket.
  *
@@ -182,7 +180,8 @@ static int tcp_slip_init(struct morsectrl_transport *transport)
     {
         int sockfd;
 
-        ret = socket(addrinfo_iter->ai_family, addrinfo_iter->ai_socktype,
+        ret = socket(addrinfo_iter->ai_family,
+                     addrinfo_iter->ai_socktype,
                      addrinfo_iter->ai_protocol);
         if (ret < 0)
         {
@@ -231,7 +230,6 @@ static int tcp_slip_deinit(struct morsectrl_transport *transport)
     return 0;
 }
 
-
 /**
  * @brief Allocate @ref morsectrl_transport_buff.
  *
@@ -240,19 +238,25 @@ static int tcp_slip_deinit(struct morsectrl_transport *transport)
  * @return          Allocated @ref morsectrl_transport_buff or NULL on failure.
  */
 static struct morsectrl_transport_buff *tcp_slip_alloc(struct morsectrl_transport *transport,
-                                                        size_t size)
+                                                       size_t size)
 {
     struct morsectrl_transport_buff *buff;
 
     if (!transport)
+    {
         return NULL;
+    }
 
     if (size <= 0)
+    {
         return NULL;
+    }
 
     buff = calloc(1, sizeof(*buff));
     if (!buff)
+    {
         return NULL;
+    }
 
     buff->capacity = size + SEQNUM_LEN + CRC_LEN;
     buff->memblock = calloc(1, buff->capacity);
@@ -313,8 +317,10 @@ static int tcp_slip_send(struct morsectrl_transport *transport,
     /* Append random sequence number */
     cmd_seq_num_field = req->data + req->data_len;
     req->data_len += SEQNUM_LEN;
-    MCTRL_ASSERT(req->data_len <= req->capacity, "Tx buffer insufficient (%u < %u)",
-                 req->capacity, req->data_len);
+    MCTRL_ASSERT(req->data_len <= req->capacity,
+                 "Tx buffer insufficient (%u < %u)",
+                 req->capacity,
+                 req->data_len);
     for (i = 0; i < SEQNUM_LEN; i++)
     {
         /* NOLINTNEXTLINE(runtime/threadsafe_fn)*/
@@ -325,8 +331,10 @@ static int tcp_slip_send(struct morsectrl_transport *transport,
     crc = crc16_gen(req->data, req->data_len);
     crc_field = req->data + req->data_len;
     req->data_len += CRC_LEN;
-    MCTRL_ASSERT(req->data_len <= req->capacity, "Tx buffer insufficient (%u < %u)",
-                 req->capacity, req->data_len);
+    MCTRL_ASSERT(req->data_len <= req->capacity,
+                 "Tx buffer insufficient (%u < %u)",
+                 req->capacity,
+                 req->data_len);
     crc_field[0] = crc & 0x0ff;
     crc_field[1] = (crc >> 8) & 0x0ff;
 
@@ -345,8 +353,7 @@ static int tcp_slip_send(struct morsectrl_transport *transport,
     while (true)
     {
         slip_rx_state_reset(&slip_rx_state);
-        do
-        {
+        do {
             uint8_t rx_char;
             ret = read(tcp_slip_data->socketfd, &rx_char, 1);
             if (ret < 0)
@@ -430,6 +437,7 @@ static const struct morsectrl_transport_ops tcp_slip_ops = {
     .reset_device = NULL,
     .get_ifname = NULL,
     .connect = NULL,
+    .disconnect = NULL,
 };
 
 REGISTER_TRANSPORT(tcp_slip_ops);

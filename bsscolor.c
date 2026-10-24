@@ -20,8 +20,9 @@ static struct
 
 int bsscolor_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Set BSS color",
-        args.bsscolor = arg_rint1(NULL, NULL, "<color>", 0, 7, "BSS color (0-7)"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Set BSS color",
+                     args.bsscolor = arg_rint1(NULL, NULL, "<color>", 0, 7, "BSS color (0-7)"));
     return 0;
 }
 
@@ -37,15 +38,16 @@ int bsscolor(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(0));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_bss_color);
 
     color = args.bsscolor->ival[0];
 
     req->bss_color = color;
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_BSS_COLOR,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_BSS_COLOR, req_tbuff, rsp_tbuff);
 exit:
     morsectrl_transport_buff_free(req_tbuff);
     morsectrl_transport_buff_free(rsp_tbuff);

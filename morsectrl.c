@@ -25,7 +25,8 @@ char TOOL_NAME[] = "morse_cli";
 #define MORSECTRL_VERSION_STRING "Undefined"
 #endif
 
-enum mm_verbose_usage {
+enum mm_verbose_usage
+{
     /* Print only the description for each command */
     MM_SHORT_USAGE = false,
     /* Print the syntax, glossary of options and description for each command */
@@ -49,14 +50,16 @@ extern struct command_handler __stop_cli_handlers[];
 
 static bool is_interface_command(struct morsectrl *mors, struct command_handler *handler)
 {
-    return (handler->is_intf_cmd == MM_INTF_REQUIRED &&
-           (handler->direct_chip_supported_cmd || morsectrl_transport_has_driver(mors->transport)));
+    return (
+        handler->is_intf_cmd == MM_INTF_REQUIRED &&
+        (handler->direct_chip_supported_cmd || morsectrl_transport_has_driver(mors->transport)));
 }
 
 static bool is_general_command(struct morsectrl *mors, struct command_handler *handler)
 {
-    return (handler->is_intf_cmd == MM_INTF_NOT_REQUIRED &&
-           (handler->direct_chip_supported_cmd || morsectrl_transport_has_driver(mors->transport)));
+    return (
+        handler->is_intf_cmd == MM_INTF_NOT_REQUIRED &&
+        (handler->direct_chip_supported_cmd || morsectrl_transport_has_driver(mors->transport)));
 }
 
 static void usage(struct morsectrl *mors, enum mm_verbose_usage verbose)
@@ -68,9 +71,7 @@ static void usage(struct morsectrl *mors, enum mm_verbose_usage verbose)
 
     mctrl_print("\nInterface Commands:\n");
 
-    for (handler = __start_cli_handlers;
-         handler < __stop_cli_handlers;
-         handler++)
+    for (handler = __start_cli_handlers; handler < __stop_cli_handlers; handler++)
     {
         if (handler->deprecated)
         {
@@ -81,7 +82,8 @@ static void usage(struct morsectrl *mors, enum mm_verbose_usage verbose)
         if (is_interface_command(mors, handler))
         {
             MCTRL_ASSERT((handler->init != NULL),
-                         "Argument parser for %s not found\n", handler->name);
+                         "Argument parser for %s not found\n",
+                         handler->name);
             handler->init(mors, &handler->args);
             if (verbose == MM_VERBOSE_USAGE)
             {
@@ -95,9 +97,7 @@ static void usage(struct morsectrl *mors, enum mm_verbose_usage verbose)
     }
 
     mctrl_print("\nGeneral Commands (no interface required):\n");
-    for (handler = __start_cli_handlers;
-         handler < __stop_cli_handlers;
-         handler++)
+    for (handler = __start_cli_handlers; handler < __stop_cli_handlers; handler++)
     {
         if (handler->deprecated)
         {
@@ -108,7 +108,8 @@ static void usage(struct morsectrl *mors, enum mm_verbose_usage verbose)
         if (is_general_command(mors, handler))
         {
             MCTRL_ASSERT((handler->init != NULL),
-                         "Argument parser for %s not found\n", handler->name);
+                         "Argument parser for %s not found\n",
+                         handler->name);
             handler->init(mors, &handler->args);
             if (verbose == MM_VERBOSE_USAGE)
             {
@@ -128,14 +129,13 @@ static void usage(struct morsectrl *mors, enum mm_verbose_usage verbose)
     }
 
     mctrl_print("\nDeprecated commands (that may be removed in a future %s release):\n", TOOL_NAME);
-    for (handler = __start_cli_handlers;
-         handler < __stop_cli_handlers;
-         handler++)
+    for (handler = __start_cli_handlers; handler < __stop_cli_handlers; handler++)
     {
         if (handler->deprecated)
         {
             MCTRL_ASSERT((handler->init != NULL),
-                         "Argument parser for %s not found\n", handler->name);
+                         "Argument parser for %s not found\n",
+                         handler->name);
             handler->init(mors, &handler->args);
             if (verbose == MM_VERBOSE_USAGE)
             {
@@ -155,15 +155,15 @@ static void print_version(void)
     The leading captial letter is for backwards compatibility
     */
     mctrl_print("%c%s Version: %s\n",
-        toupper(TOOL_NAME[0]),
-        TOOL_NAME + 1,
-        MORSECTRL_VERSION_STRING);
+                toupper(TOOL_NAME[0]),
+                TOOL_NAME + 1,
+                MORSECTRL_VERSION_STRING);
 }
 
-int cmdname_cmp(const void * a, const void * b) {
+int cmdname_cmp(const void *a, const void *b)
+{
     return strcmp(((struct command_handler *)a)->name, ((struct command_handler *)b)->name);
 }
-
 
 int main(int argc, char *argv[])
 {
@@ -189,30 +189,39 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    qsort(__start_cli_handlers, (__stop_cli_handlers - __start_cli_handlers),
-          sizeof(struct command_handler), cmdname_cmp);
+    qsort(__start_cli_handlers,
+          (__stop_cli_handlers - __start_cli_handlers),
+          sizeof(struct command_handler),
+          cmdname_cmp);
 
-    MM_INIT_ARGTABLE(&main_args, NULL,
-                     arg_rem("-h, --help", "Display this help and exit"),
-                     args.full_help = arg_lit0("H", "help-full", "Display full help and exit"),
-                     args.debug = arg_lit0("d", "debug", "Show debug messages for given command"),
-                     args.iface = arg_str0("i", "interface", NULL,
-                                           "Specify the interface for the transport "
-                                           "(default " DEFAULT_INTERFACE_NAME "). "
-                                           "A PHY (phy<x>) interface can be specified "
-                                           "for some commands."),
-                     args.file_opts = arg_str0("f", "configfile", NULL,
-                                               "Specify config file with transport/interface/config"
-                                               " (command line will override file contents)"),
-                     args.trans_opts = arg_rex0("t", "transport", transport_regex,
-                                                "<transport>", 0,
-                                                "Specify the transport to use"),
-                     args.cfg_opts = arg_str0("c", "config", NULL,
-                                              "Specify the config for the transport"),
-                     args.version = arg_lit0("v", NULL, "Print the version"),
-                     args.command = arg_str1(NULL, NULL, "<command> [<param>...]",
-                                             "Subcommand to run"),
-                     arg_rem("<command> {-h|--help}", "Detailed help for command"));
+    MM_INIT_ARGTABLE(
+        &main_args,
+        NULL,
+        arg_rem("-h, --help", "Display this help and exit"),
+        args.full_help = arg_lit0("H", "help-full", "Display full help and exit"),
+        args.debug = arg_lit0("d", "debug", "Show debug messages for given command"),
+        args.iface = arg_str0("i",
+                              "interface",
+                              NULL,
+                              "Specify the interface for the transport "
+                              "(default " DEFAULT_INTERFACE_NAME "). "
+                              "A PHY (phy<x>) interface can be specified "
+                              "for some commands."),
+        args.file_opts = arg_str0("f",
+                                  "configfile",
+                                  NULL,
+                                  "Specify config file with transport/interface/config"
+                                  " (command line will override file contents)"),
+        args.trans_opts = arg_rex0("t",
+                                   "transport",
+                                   transport_regex,
+                                   "<transport>",
+                                   0,
+                                   "Specify the transport to use"),
+        args.cfg_opts = arg_str0("c", "config", NULL, "Specify the config for the transport"),
+        args.version = arg_lit0("v", NULL, "Print the version"),
+        args.command = arg_str1(NULL, NULL, "<command> [<param>...]", "Subcommand to run"),
+        arg_rem("<command> {-h|--help}", "Detailed help for command"));
 
     args.iface->sval[0] = DEFAULT_INTERFACE_NAME;
 
@@ -250,16 +259,22 @@ int main(int argc, char *argv[])
         if (main_args.help->count)
         {
             mm_help_main_argtable(&main_args);
-            morsectrl_transport_parse(&mors.transport, mors.debug,
-                                      trans_opts, iface_opts, cfg_opts);
+            morsectrl_transport_parse(&mors.transport,
+                                      mors.debug,
+                                      trans_opts,
+                                      iface_opts,
+                                      cfg_opts);
             usage(&mors, MM_SHORT_USAGE);
             ret = 0;
         }
         else if (args.full_help->count)
         {
             mm_help_main_argtable(&main_args);
-            morsectrl_transport_parse(&mors.transport, mors.debug,
-                                      trans_opts, iface_opts, cfg_opts);
+            morsectrl_transport_parse(&mors.transport,
+                                      mors.debug,
+                                      trans_opts,
+                                      iface_opts,
+                                      cfg_opts);
             usage(&mors, MM_VERBOSE_USAGE);
             ret = 0;
         }
@@ -278,23 +293,22 @@ int main(int argc, char *argv[])
 
     if (file_opts)
     {
-        ret = morsectrl_config_file_parse(file_opts,
-                                          &trans_opts,
-                                          &iface_opts,
-                                          &cfg_opts,
-                                          mors.debug);
+        ret =
+            morsectrl_config_file_parse(file_opts, &trans_opts, &iface_opts, &cfg_opts, mors.debug);
 
         if (ret)
+        {
             goto exit;
+        }
     }
 
     ret = morsectrl_transport_parse(&mors.transport, mors.debug, trans_opts, iface_opts, cfg_opts);
     if (ret)
+    {
         goto exit;
+    }
 
-    for (handler = __start_cli_handlers;
-         handler < __stop_cli_handlers;
-         handler++)
+    for (handler = __start_cli_handlers; handler < __stop_cli_handlers; handler++)
     {
         if (!strcmp(args.command->sval[0], handler->name))
         {
@@ -332,7 +346,8 @@ int main(int argc, char *argv[])
                     goto exit;
                 }
 
-                if ((ret = mm_parse_argtable(handler->name, &handler->args,
+                if ((ret = mm_parse_argtable(handler->name,
+                                             &handler->args,
                                              argc - args.command->hdr.idx,
                                              argv + args.command->hdr.idx)) != 0)
                 {
@@ -342,9 +357,13 @@ int main(int argc, char *argv[])
                     }
                     mm_free_argtable(&handler->args);
                     if (ret > 0)
+                    {
                         ret = MORSE_ARG_ERR;
+                    }
                     else
+                    {
                         ret = 0;
+                    }
 
                     goto exit;
                 }
@@ -366,7 +385,8 @@ int main(int argc, char *argv[])
             if (handler->direct_chip_supported_cmd != MM_DIRECT_CHIP_SUPPORTED &&
                 !morsectrl_transport_has_driver(mors.transport))
             {
-                mctrl_err("Command '%s' cannot be used with transport %s\n", handler->name,
+                mctrl_err("Command '%s' cannot be used with transport %s\n",
+                          handler->name,
                           trans_opts);
                 mctrl_err("To check valid commands run 'morsectrl -t %s -h'\n", trans_opts);
                 ret = ETRANSFTDISPIERR;
@@ -374,7 +394,9 @@ int main(int argc, char *argv[])
             }
 
             if (!strcmp(handler->name, "version"))
+            {
                 print_version();
+            }
 
             if (handler->is_intf_cmd == MM_INTF_REQUIRED ||
                 (!strncmp(handler->name, "reset", strlen(handler->name)) &&
@@ -388,9 +410,16 @@ int main(int argc, char *argv[])
                 }
             }
 
+            morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_NONE, 0);
             ret = handler->handler(&mors, argc, argv);
             if (ret < 0)
             {
+                enum morse_cmd_error_source error_source = morse_cmd_error_code_source(ret);
+                bool from_response = (error_source == MORSE_CMD_ERROR_SOURCE_FIRMWARE);
+                const char *error_name = morse_cmd_error_code_name(ret, from_response);
+                const char *error_description = morse_cmd_error_code_desc(ret, from_response);
+                const char *error_source_name = morse_cmd_error_source_name(error_source);
+
                 mctrl_err("Command '");
                 for (i = 0; i < argc_tmp; i++)
                 {
@@ -400,7 +429,20 @@ int main(int argc, char *argv[])
                         mctrl_err(" ");
                     }
                 }
-                mctrl_err("' failed with error code %d\n", ret);
+                mctrl_err("' failed with error code %d", ret);
+                if (error_description)
+                {
+                    mctrl_err(" (%s)", error_description);
+                }
+                else if (error_name)
+                {
+                    mctrl_err(" (%s)", error_name);
+                }
+                if (error_source_name)
+                {
+                    mctrl_err(" from %s", error_source_name);
+                }
+                mctrl_err("\n");
             }
             goto transport_exit;
         }
@@ -411,9 +453,12 @@ int main(int argc, char *argv[])
     mctrl_err("Try %s --help for more information\n", TOOL_NAME);
 
 transport_exit:
-    if (handler != NULL && (handler < __stop_cli_handlers) &&
+    if (handler != NULL &&
+        (handler < __stop_cli_handlers) &&
         handler->is_intf_cmd == MM_INTF_REQUIRED)
+    {
         morsectrl_transport_deinit(mors.transport);
+    }
 exit:
     mm_free_argtable(&main_args);
     free(transport_regex);
@@ -423,10 +468,14 @@ exit:
      * The return code 255 is avoided as ssh uses this to indicate an ssh error.
      */
     if (ret < 0)
+    {
         ret = -ret;
+    }
 
     if (ret > 254)
+    {
         ret = MORSE_CMD_ERR;
+    }
 
     return ret;
 }

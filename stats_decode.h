@@ -39,16 +39,18 @@ void free_offchip_statistics_definitions(struct morsectrl *mors);
  * be incorrectly parsed.
  */
 int load_offchip_statistics_data(const char *statsdump_filename,
-                                 uint8_t **statsbin_buffer, size_t *statsbin_length);
-
+                                 uint8_t **statsbin_buffer,
+                                 size_t *statsbin_length);
 
 /* Decode a memory buffer containing a binary statistics dump
  *
  * There are no general sanity checks that the data is legitimate, only the detection of
  * malformed TLVs.
  */
-int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
-                           const uint8_t *stats, size_t stats_len);
+int statistics_data_decode(struct morsectrl *mors,
+                           enum format_type format_val,
+                           const uint8_t *stats,
+                           size_t stats_len);
 
 /* Show the statistics types definitions */
 void statistics_types_dump(struct morsectrl *mors);

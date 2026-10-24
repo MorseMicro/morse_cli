@@ -18,7 +18,9 @@ static struct
 
 int power_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Force chip into a specific power mode",
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Force chip into a specific power mode",
         args.ps_mode = arg_rex1(NULL, NULL, "(hibernate)", "hibernate", 0, "Power mode"),
         arg_rem(NULL, "Power mode 'hibernate' requires reset to recover the chip"));
     return 0;
@@ -46,12 +48,16 @@ int power(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_force_power_mode);
     req->mode = htole32(mode);
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_FORCE_POWER_MODE,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_FORCE_POWER_MODE,
+                                 req_tbuff,
+                                 rsp_tbuff);
 exit:
     morsectrl_transport_buff_free(req_tbuff);
     morsectrl_transport_buff_free(rsp_tbuff);

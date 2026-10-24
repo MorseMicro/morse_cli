@@ -6,7 +6,7 @@
 #pragma once
 
 #define RESET_GPIO "MM_RESET_PIN"
-#define JTAG_GPIO "MM_JTAG_PIN"
+#define JTAG_GPIO  "MM_JTAG_PIN"
 
 int gpio_export(int pin);
 int gpio_unexport(int pin);

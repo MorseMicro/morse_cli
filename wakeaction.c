@@ -20,9 +20,15 @@ static struct
 
 int wakeaction_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Send a wake action frame to a destination",
-        args.macaddr = arg_rex1(NULL, NULL, MAC_CMD_REGEX,
-            "<MAC Address>", ARG_REX_ICASE, "Destination MAC address"),
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Send a wake action frame to a destination",
+        args.macaddr = arg_rex1(NULL,
+                                NULL,
+                                MAC_CMD_REGEX,
+                                "<MAC Address>",
+                                ARG_REX_ICASE,
+                                "Destination MAC address"),
         args.payload = arg_str1(NULL, NULL, "<payload>", "Hex string of payload to send"));
     return 0;
 }
@@ -30,7 +36,7 @@ int wakeaction_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 int wakeaction(struct morsectrl *mors, int argc, char *argv[])
 {
     int ret = -1;
-    struct morse_cmd_req_send_wake_action_frame* req = NULL;
+    struct morse_cmd_req_send_wake_action_frame *req = NULL;
     struct morsectrl_transport_buff *req_tbuff = NULL;
     struct morsectrl_transport_buff *rsp_tbuff = NULL;
     int payload_size = 0;
@@ -47,11 +53,15 @@ int wakeaction(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_send_wake_action_frame);
     if (!req)
+    {
         goto exit;
+    }
 
     req->payload_size = htole32(payload_size);
 
@@ -68,14 +78,20 @@ int wakeaction(struct morsectrl *mors, int argc, char *argv[])
     }
 
     ret = morsectrl_send_command(mors->transport,
-        MORSE_CMD_ID_SEND_WAKE_ACTION_FRAME, req_tbuff, rsp_tbuff);
+                                 MORSE_CMD_ID_SEND_WAKE_ACTION_FRAME,
+                                 req_tbuff,
+                                 rsp_tbuff);
 
 exit:
     if (req_tbuff)
+    {
         morsectrl_transport_buff_free(req_tbuff);
+    }
 
     if (rsp_tbuff)
+    {
         morsectrl_transport_buff_free(rsp_tbuff);
+    }
 
     return ret;
 }

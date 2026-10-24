@@ -25,20 +25,30 @@
 #define XSTR(s) #s
 #define STR(s)  XSTR(s)
 
-#define MAX(a, b) ({ __typeof__(a) _a = (a); __typeof__(b) _b = (b); _a > _b ? _a : _b; })
-#define MIN(a, b) ({ __typeof__(a) _a = (a); __typeof__(b) _b = (b); _a < _b ? _a : _b; })
+#define MAX(a, b)               \
+    ({                          \
+        __typeof__(a) _a = (a); \
+        __typeof__(b) _b = (b); \
+        _a > _b ? _a : _b;      \
+    })
+#define MIN(a, b)               \
+    ({                          \
+        __typeof__(a) _a = (a); \
+        __typeof__(b) _b = (b); \
+        _a < _b ? _a : _b;      \
+    })
 
-#define BIT(N) (1UL << (N))
+#define BIT(N)                 (1UL << (N))
 
-#define DEVICE_NAME_LEN         (256)
+#define DEVICE_NAME_LEN        (256)
 
-#define MAC_ADDR_LEN    (6)
-#define MACSTR          "%02x:%02x:%02x:%02x:%02x:%02x"
-#define MAC2STR(a)      (a)[0], (a)[1], (a)[2], (a)[3], (a)[4], (a)[5]
-#define MAC_CMD_REGEX   "([a-f0-9]{2}:){5}([a-f0-9]{2})"
+#define MAC_ADDR_LEN           (6)
+#define MACSTR                 "%02x:%02x:%02x:%02x:%02x:%02x"
+#define MAC2STR(a)             (a)[0], (a)[1], (a)[2], (a)[3], (a)[4], (a)[5]
+#define MAC_CMD_REGEX          "([a-f0-9]{2}:){5}([a-f0-9]{2})"
 
-#define IPSTR          "%d.%d.%d.%d"
-#define IP2STR(a)      (a)[0], (a)[1], (a)[2], (a)[3]
+#define IPSTR                  "%d.%d.%d.%d"
+#define IP2STR(a)              (a)[0], (a)[1], (a)[2], (a)[3]
 
 #define MORSE_FILENAME_LEN_MAX (sizeof(((struct dirent *)0)->d_name))
 
@@ -48,16 +58,16 @@
 
 #define SECS_TO_MSECS(_secs) ((_secs) * 1000)
 
-#define NSS_IDX_TO_NSS(x) ((x) + 1)
-#define NSS_TO_NSS_IDX(x) ((x) - 1)
+#define NSS_IDX_TO_NSS(x)    ((x) + 1)
+#define NSS_TO_NSS_IDX(x)    ((x) - 1)
 
 /* Bitmap utilities */
 /* Extract the value of _fld from _var and return the result  */
-#define BMGET(_var, _fld)       (((_var) & (_fld)) >> ctz(_fld))
+#define BMGET(_var, _fld) (((_var) & (_fld)) >> ctz(_fld))
 /* Shift the _var bits to the _fld position and return the result */
-#define BMSET(_var, _fld)       (((_var) << ctz(_fld)) & (_fld))
+#define BMSET(_var, _fld) (((_var) << ctz(_fld)) & (_fld))
 /* Replace the _fld bits of _var with _val */
-#define BMUPD(_var, _fld, _val) (((_var) & (~_fld)) | ((_val) << ctz(_fld)))
+#define BMUPD(_var, _fld, _val)        (((_var) & (~_fld)) | ((_val) << ctz(_fld)))
 
 #define MORSE_IS_BIT_SET(_field, _bit) (!!((_field) & BIT(_bit)))
 
@@ -67,13 +77,16 @@
  * @param _condition    The condition to check, should evaluate to @c true in the normal case.
  * @param _message      The message to display on error.
  */
-#define MCTRL_ASSERT(_condition, _message, ...)                         \
-    do {                                                                \
-        if (!(_condition)) {                                            \
-            mctrl_err("Assertion failure at %s:%d: " _message "\n",     \
-                      __FILE__, __LINE__, ##__VA_ARGS__);               \
-            abort();                                                    \
-        }                                                               \
+#define MCTRL_ASSERT(_condition, _message, ...)                     \
+    do {                                                            \
+        if (!(_condition))                                          \
+        {                                                           \
+            mctrl_err("Assertion failure at %s:%d: " _message "\n", \
+                      __FILE__,                                     \
+                      __LINE__,                                     \
+                      ##__VA_ARGS__);                               \
+            abort();                                                \
+        }                                                           \
     } while (0)
 
 typedef union
@@ -88,7 +101,7 @@ typedef union
  * @param format The format of the message
  * @param ... Variable length arguments
  */
-void mctrl_print(const char* format, ...);
+void mctrl_print(const char *format, ...);
 
 /**
  * @brief Print a message to stdout
@@ -96,7 +109,7 @@ void mctrl_print(const char* format, ...);
  * @param format The format of the message
  * @param args Variadic argument list
  */
-void mctrl_vprint(const char* format, va_list args);
+void mctrl_vprint(const char *format, va_list args);
 
 /**
  * @brief Set file stream used by mctrl_print()
@@ -124,7 +137,7 @@ FILE *mctrl_print_get_stream(void);
  * @param format The format of the message
  * @param ... Variable length arguments
  */
-void mctrl_err(const char* format, ...);
+void mctrl_err(const char *format, ...);
 
 /**
  * @brief Print a message to stderr
@@ -132,7 +145,7 @@ void mctrl_err(const char* format, ...);
  * @param format The format of the message
  * @param args Variadic argument list
  */
-void mctrl_verr(const char* format, va_list args);
+void mctrl_verr(const char *format, va_list args);
 
 /**
  * @brief Set file stream used by mctrl_err()
@@ -162,7 +175,7 @@ FILE *mctrl_err_get_stream(void);
 
  * @return 0 if success else -1
  */
-int str_to_ip(const char* s, ipv4_addr_t* out);
+int str_to_ip(const char *s, ipv4_addr_t *out);
 
 /**
  *  Checks if a string is an integer (ie contains only numerals).
@@ -446,13 +459,19 @@ static inline void sleep_ms(uint32_t ms)
  */
 static inline int str_to_mac_addr(uint8_t *mac, const char *str)
 {
-        if (sscanf(str, "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
-            &mac[0], &mac[1], &mac[2], &mac[3], &mac[4], &mac[5]) != MAC_ADDR_LEN)
-        {
-            return -1;
-        }
+    if (sscanf(str,
+               "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
+               &mac[0],
+               &mac[1],
+               &mac[2],
+               &mac[3],
+               &mac[4],
+               &mac[5]) != MAC_ADDR_LEN)
+    {
+        return -1;
+    }
 
-        return 0;
+    return 0;
 }
 
 /**

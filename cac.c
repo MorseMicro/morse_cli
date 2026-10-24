@@ -13,7 +13,8 @@
 #include "command.h"
 #include "utilities.h"
 
-static struct {
+static struct
+{
     struct arg_rex *subcmd;
     struct arg_rex *decrease;
     struct arg_rex *increase;
@@ -22,28 +23,41 @@ static struct {
 
 int cac_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args,
+    MM_INIT_ARGTABLE(
+        mm_args,
         "Configure Centralized Authentication Control",
-        args.subcmd = arg_rex0(NULL, NULL, "(get|set|enable|disable)", "{get|set|enable|disable}",
-            1, "Subcommand"),
+        args.subcmd = arg_rex0(NULL,
+                               NULL,
+                               "(get|set|enable|disable)",
+                               "{get|set|enable|disable}",
+                               1,
+                               "Subcommand"),
+        arg_rem(NULL, "get - get configured rules"),
+        arg_rem(NULL, "set - set rules (default)"),
+        arg_rem(NULL, "enable|disable - for internal use by wpa_supplicant only"),
+        args.decrease =
+            arg_rexn("d",
+                     "decrease",
+                     "[0-9]{1,3},[0-9]{1,2}",
+                     "<ARFS>,<percent>",
+                     0,
+                     MORSE_CMD_CAC_CFG_CHANGE_RULE_MAX,
+                     0,
+                     "Auth Req Frames per Sec above which to decrease threshold by <percent>"),
         arg_rem(NULL,
-            "get - get configured rules"),
+                "Decrease rules must be specified in descending ARFS order (match highest first)"),
+        args.increase =
+            arg_rexn("i",
+                     "increase",
+                     "[0-9]{1,3},[0-9]{1,2}",
+                     "<ARFS>,<percent>",
+                     0,
+                     MORSE_CMD_CAC_CFG_CHANGE_RULE_MAX,
+                     0,
+                     "Auth Req Frames per Sec below which to increase threshold by <percent>"),
         arg_rem(NULL,
-            "set - set rules (default)"),
-        arg_rem(NULL,
-            "enable|disable - for internal use by wpa_supplicant only"),
-        args.decrease = arg_rexn("d", "decrease", "[0-9]{1,3},[0-9]{1,2}",
-            "<ARFS>,<percent>", 0, MORSE_CMD_CAC_CFG_CHANGE_RULE_MAX, 0,
-            "Auth Req Frames per Sec above which to decrease threshold by <percent>"),
-        arg_rem(NULL,
-            "Decrease rules must be specified in descending ARFS order (match highest first)"),
-        args.increase = arg_rexn("i", "increase", "[0-9]{1,3},[0-9]{1,2}",
-            "<ARFS>,<percent>", 0, MORSE_CMD_CAC_CFG_CHANGE_RULE_MAX, 0,
-            "Auth Req Frames per Sec below which to increase threshold by <percent>"),
-        arg_rem(NULL,
-            "Increase rules must be specified in ascending ARFS order (match lowest first)"),
-        arg_rem(NULL,
-            "Up to 8 decrease or increase rules can be configured"),
+                "Increase rules must be specified in ascending ARFS order (match lowest first)"),
+        arg_rem(NULL, "Up to 8 decrease or increase rules can be configured"),
         args.verbose = arg_lit0("v", "verbose", "Verbose output"));
     return 0;
 }
@@ -86,8 +100,10 @@ static void cac_print_rules(struct morse_cmd_resp_cac *cac_cfm)
 }
 
 static int cac_add_rule_to_cmd(struct morse_cmd_cac_change_rule *rule,
-                               const char *rule_str, bool is_decrease,
-                               uint16_t *arfs_prev, uint16_t *threshold_change_prev)
+                               const char *rule_str,
+                               bool is_decrease,
+                               uint16_t *arfs_prev,
+                               uint16_t *threshold_change_prev)
 {
     int ret;
     unsigned int arfs;
@@ -108,14 +124,16 @@ static int cac_add_rule_to_cmd(struct morse_cmd_cac_change_rule *rule,
     if (threshold_change < 1 || threshold_change > MORSE_CMD_CAC_CFG_CHANGE_MAX)
     {
         mctrl_err("Threshold change (%d) is not between 1%% and %d%%\n",
-                  threshold_change, MORSE_CMD_CAC_CFG_CHANGE_MAX);
+                  threshold_change,
+                  MORSE_CMD_CAC_CFG_CHANGE_MAX);
         return -EINVAL;
     }
 
     if (threshold_change >= *threshold_change_prev)
     {
         mctrl_err("Threshold value (%u) for %s rule is not in descending order\n",
-                  threshold_change, is_decrease ? "decrease" : "increase");
+                  threshold_change,
+                  is_decrease ? "decrease" : "increase");
         return -EINVAL;
     }
 
@@ -127,7 +145,7 @@ static int cac_add_rule_to_cmd(struct morse_cmd_cac_change_rule *rule,
             mctrl_err("ARFS value (%u) for decrease rule is not in descending order\n", arfs);
             return -EINVAL;
         }
-        rule->threshold_change = htole16((int16_t) -threshold_change);
+        rule->threshold_change = htole16((int16_t)-threshold_change);
     }
     else
     {
@@ -238,8 +256,7 @@ static int cac_handle_command(struct morse_cmd_req_cac *cac_req)
         return cac_cmd_get(cac_req);
     }
 
-    if (args.subcmd->count == 0 ||
-        strcmp(args.subcmd->sval[0], "set") == 0)
+    if (args.subcmd->count == 0 || strcmp(args.subcmd->sval[0], "set") == 0)
     {
         cac_req->opcode = MORSE_CMD_CAC_OP_CFG_SET;
         return cac_cmd_set(cac_req);
@@ -272,8 +289,7 @@ int cac(struct morsectrl *mors, int argc, char *argv[])
         goto exit;
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_CAC, cmd_tbuff,
-            rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_CAC, cmd_tbuff, rsp_tbuff);
 
     if (ret == 0 && cac_req->opcode == MORSE_CMD_CAC_OP_CFG_GET)
     {

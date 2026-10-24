@@ -56,8 +56,13 @@ struct uart_ctx *uart_init(const struct uart_config *config)
     ctx = calloc(1, sizeof(*ctx));
     MCTRL_ASSERT(ctx != NULL, "Memory allocation failure");
 
-    ctx->hnd = CreateFile(config->dev_name, GENERIC_READ | GENERIC_WRITE,
-                          0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    ctx->hnd = CreateFile(config->dev_name,
+                          GENERIC_READ | GENERIC_WRITE,
+                          0,
+                          NULL,
+                          OPEN_EXISTING,
+                          FILE_ATTRIBUTE_NORMAL,
+                          NULL);
     if (ctx->hnd == INVALID_HANDLE_VALUE)
     {
         mctrl_err("Failed to open UART device\n");

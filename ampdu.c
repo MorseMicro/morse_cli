@@ -18,10 +18,15 @@ static struct arg_rex *ampdu_enable_arg;
 
 int ampdu_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Enable/disable AMPDU",
-        ampdu_enable_arg = arg_rex1(NULL, NULL, MM_ARGTABLE_ENABLE_REGEX,
-            MM_ARGTABLE_ENABLE_DATATYPE, 0, "Enable/disable A-MPDU sessions"),
-        arg_rem(NULL, "Must be run before association"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Enable/disable AMPDU",
+                     ampdu_enable_arg = arg_rex1(NULL,
+                                                 NULL,
+                                                 MM_ARGTABLE_ENABLE_REGEX,
+                                                 MM_ARGTABLE_ENABLE_DATATYPE,
+                                                 0,
+                                                 "Enable/disable A-MPDU sessions"),
+                     arg_rem(NULL, "Must be run before association"));
     return 0;
 }
 
@@ -37,7 +42,9 @@ int ampdu(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_ampdu);
     req->ampdu_enabled = 0;
@@ -45,8 +52,7 @@ int ampdu(struct morsectrl *mors, int argc, char *argv[])
     enabled = expression_to_int(ampdu_enable_arg->sval[0]);
 
     req->ampdu_enabled = enabled;
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_AMPDU,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_AMPDU, req_tbuff, rsp_tbuff);
 exit:
     morsectrl_transport_buff_free(req_tbuff);
     morsectrl_transport_buff_free(rsp_tbuff);

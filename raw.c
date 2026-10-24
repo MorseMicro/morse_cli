@@ -15,13 +15,14 @@
 #include "stats_format.h"
 #include "transport/transport.h"
 #include "utilities.h"
-#define RAW_CMD_MAX_3BIT_SLOTS          (0b111)
-#define RAW_CMD_MIN_SLOT_DUR_US         (500)
-#define RAW_CMD_MAX_SLOT_DUR_US         (RAW_CMD_MIN_SLOT_DUR_US + (200 * (1 << 11) - 1))
-#define RAW_CMD_MAX_START_TIME_US       (UINT8_MAX * 2 * 1024)
-#define RAW_CMD_MAX_AID                 (2007) /* set by linux */
+#define RAW_CMD_MAX_3BIT_SLOTS    (0b111)
+#define RAW_CMD_MIN_SLOT_DUR_US   (500)
+#define RAW_CMD_MAX_SLOT_DUR_US   (RAW_CMD_MIN_SLOT_DUR_US + (200 * (1 << 11) - 1))
+#define RAW_CMD_MAX_START_TIME_US (UINT8_MAX * 2 * 1024)
+#define RAW_CMD_MAX_AID           (2007) /* set by linux */
 
-static struct {
+static struct
+{
     struct arg_csi *slot_def;
     struct arg_lit *cross_slot;
     struct arg_csi *aid_group;
@@ -34,20 +35,38 @@ static struct {
 
 int raw_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Configure Restricted Access Window parameters",
-        args.slot_def = arg_csi0("s", "slot_def", "<RAW duration (usec)>,<number of slots>", 2,
-            "Slot definition of RAW assignment. Required for new configs."),
-        args.cross_slot = arg_lit0("x", "cross_slot",
-            "Enable cross slot bleed (requires --slot_def)"),
-        args.aid_group = arg_csi0("a", "aid_group", "<start AID>,<end AID>", 2,
-            "AID range for the config"),
-        args.start_time = arg_int0("t", "start_time", "<start time (usec)>",
-            "Start time for the RAW window from the end of the frame"),
-        args.bcn_spread = arg_csi0("b", "bcn_spread",
-            "<max beacons to spread over>,<nominal STAs per beacon>", 2, "Use beacon spreading"),
-        args.praw = arg_csi0("p", "praw", "<periodicity>,<validity (-1 for persistent)>,<offset>",
-            3, "Use Periodic RAW"),
-        args.enable = arg_rex1(NULL, NULL, "(enable|disable|delete)", "{enable|disable|delete}", 0,
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Configure Restricted Access Window parameters",
+        args.slot_def = arg_csi0("s",
+                                 "slot_def",
+                                 "<RAW duration (usec)>,<number of slots>",
+                                 2,
+                                 "Slot definition of RAW assignment. Required for new configs."),
+        args.cross_slot =
+            arg_lit0("x", "cross_slot", "Enable cross slot bleed (requires --slot_def)"),
+        args.aid_group =
+            arg_csi0("a", "aid_group", "<start AID>,<end AID>", 2, "AID range for the config"),
+        args.start_time = arg_int0("t",
+                                   "start_time",
+                                   "<start time (usec)>",
+                                   "Start time for the RAW window from the end of the frame"),
+        args.bcn_spread = arg_csi0("b",
+                                   "bcn_spread",
+                                   "<max beacons to spread over>,<nominal STAs per beacon>",
+                                   2,
+                                   "Use beacon spreading"),
+        args.praw = arg_csi0("p",
+                             "praw",
+                             "<periodicity>,<validity (-1 for persistent)>,<offset>",
+                             3,
+                             "Use Periodic RAW"),
+        args.enable = arg_rex1(
+            NULL,
+            NULL,
+            "(enable|disable|delete)",
+            "{enable|disable|delete}",
+            0,
             "enable/disable or delete RAW configs. If <id> is 0, globally enable/disable/delete"),
         args.id = arg_int1(NULL, NULL, "<id>", "ID for the RAW config. 0 is reserved as 'global'"));
     return 0;
@@ -70,12 +89,14 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_config_raw);
-    tlv = (union morse_cmd_raw_tlvs *) &req->variable[0];
+    tlv = (union morse_cmd_raw_tlvs *)&req->variable[0];
 
-    memset(req, 0 , cmd_max_size);
+    memset(req, 0, cmd_max_size);
 
     if (args.id->count != 0)
     {
@@ -118,19 +139,18 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
             goto exit;
         }
 
-
         if (le32toh(tlv->slot_def.raw_duration_us) < (num_slots * RAW_CMD_MIN_SLOT_DUR_US) ||
-                le32toh(tlv->slot_def.raw_duration_us) > (num_slots * RAW_CMD_MAX_SLOT_DUR_US))
+            le32toh(tlv->slot_def.raw_duration_us) > (num_slots * RAW_CMD_MAX_SLOT_DUR_US))
         {
             mctrl_err("Invalid RAW duration. min: %u, max: %u\n"
-                    "Try reducing the number of slots\n",
-                    num_slots * RAW_CMD_MIN_SLOT_DUR_US,
-                    num_slots * RAW_CMD_MAX_SLOT_DUR_US);
+                      "Try reducing the number of slots\n",
+                      num_slots * RAW_CMD_MIN_SLOT_DUR_US,
+                      num_slots * RAW_CMD_MAX_SLOT_DUR_US);
             ret = -1;
             goto exit;
         }
 
-        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t*)tlv) + sizeof(tlv->slot_def));
+        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t *)tlv) + sizeof(tlv->slot_def));
     }
     else
     {
@@ -149,8 +169,7 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
 
         if (aid_start > aid_end)
         {
-            mctrl_err("AID start (%u) should be less than AID end (%u)\n",
-                    aid_start, aid_end);
+            mctrl_err("AID start (%u) should be less than AID end (%u)\n", aid_start, aid_end);
             ret = -1;
             goto exit;
         }
@@ -165,7 +184,7 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
         tlv->group.aid_start = htole16(aid_start);
         tlv->group.aid_end = htole16(aid_end);
 
-        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t*)tlv) + sizeof(tlv->group));
+        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t *)tlv) + sizeof(tlv->group));
     }
 
     if (args.start_time->count)
@@ -173,13 +192,14 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
         tlv->start_time.tag = MORSE_CMD_RAW_TLV_TAG_START_TIME;
         tlv->start_time.start_time_us = htole32(args.start_time->ival[0]);
 
-        if (le32toh(tlv->start_time.start_time_us) > RAW_CMD_MAX_START_TIME_US) {
+        if (le32toh(tlv->start_time.start_time_us) > RAW_CMD_MAX_START_TIME_US)
+        {
             mctrl_err("Invalid start time, must be 0-%u\n", RAW_CMD_MAX_START_TIME_US);
             ret = -1;
             goto exit;
         }
 
-        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t*)tlv) + sizeof(tlv->start_time));
+        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t *)tlv) + sizeof(tlv->start_time));
     }
 
     if (args.praw->count && args.bcn_spread->count)
@@ -193,7 +213,8 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
     {
         tlv->praw.tag = MORSE_CMD_RAW_TLV_TAG_PRAW;
 
-        if (args.praw->ival[0][0] > UINT8_MAX || args.praw->ival[0][0] < 1) {
+        if (args.praw->ival[0][0] > UINT8_MAX || args.praw->ival[0][0] < 1)
+        {
             mctrl_err("Invalid periodicity, must be 1-%u\n", UINT8_MAX);
             ret = -1;
             goto exit;
@@ -201,33 +222,40 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
         tlv->praw.periodicity = args.praw->ival[0][0];
 
         if (args.praw->ival[0][1] != -1 &&
-                (args.praw->ival[0][1] > UINT8_MAX || args.praw->ival[0][0] < 1)) {
+            (args.praw->ival[0][1] > UINT8_MAX || args.praw->ival[0][0] < 1))
+        {
             mctrl_err("Invalid validity, must be 1-%u, or -1 for persistent\n", UINT8_MAX);
             ret = -1;
             goto exit;
         }
-        if (args.praw->ival[0][1] == -1) {
+        if (args.praw->ival[0][1] == -1)
+        {
             tlv->praw.validity = 255;
             tlv->praw.refresh_on_expiry = 1;
-        } else {
+        }
+        else
+        {
             tlv->praw.validity = args.praw->ival[0][1];
         }
 
-        if (args.praw->ival[0][2] > UINT8_MAX || args.praw->ival[0][2] < 0) {
+        if (args.praw->ival[0][2] > UINT8_MAX || args.praw->ival[0][2] < 0)
+        {
             mctrl_err("Invalid start offset, must be 0-%u\n", UINT8_MAX);
             ret = -1;
             goto exit;
         }
         tlv->praw.start_offset = args.praw->ival[0][2];
 
-        if (tlv->praw.start_offset >= tlv->praw.periodicity) {
+        if (tlv->praw.start_offset >= tlv->praw.periodicity)
+        {
             mctrl_err("Start offset (%u) must be less than periodicity (%u)\n",
-                    tlv->praw.start_offset, tlv->praw.periodicity);
+                      tlv->praw.start_offset,
+                      tlv->praw.periodicity);
             ret = -1;
             goto exit;
         }
 
-        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t*)tlv) + sizeof(tlv->praw));
+        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t *)tlv) + sizeof(tlv->praw));
     }
 
     if (args.bcn_spread->count)
@@ -235,12 +263,13 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
         tlv->bcn_spread.tag = MORSE_CMD_RAW_TLV_TAG_BCN_SPREAD;
         tlv->bcn_spread.max_spread = htole16(args.bcn_spread->ival[0][0]);
         tlv->bcn_spread.nominal_sta_per_bcn = htole16(args.bcn_spread->ival[0][1]);
-        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t*)tlv) + sizeof(tlv->bcn_spread));
+        tlv = (union morse_cmd_raw_tlvs *)(((uint8_t *)tlv) + sizeof(tlv->bcn_spread));
     }
 
-    if ((uint8_t*)tlv > req->variable)
+    if ((uint8_t *)tlv > req->variable)
     {
-        if (req->id == 0) {
+        if (req->id == 0)
+        {
             mctrl_err("Can't set options when configuring global RAW\n");
             ret = -1;
             goto exit;
@@ -248,11 +277,10 @@ int raw(struct morsectrl *mors, int argc, char *argv[])
         req->flags |= htole32(MORSE_CMD_CFG_RAW_FLAG_UPDATE);
     }
 
-    morsectrl_transport_set_cmd_data_length(req_tbuff, (uint8_t*)tlv - (uint8_t*)req);
+    morsectrl_transport_set_cmd_data_length(req_tbuff, (uint8_t *)tlv - (uint8_t *)req);
 
 done:
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_CONFIG_RAW,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_CONFIG_RAW, req_tbuff, rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);

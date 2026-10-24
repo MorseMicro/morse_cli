@@ -35,10 +35,10 @@
 #include "slip.h"
 #include "uart.h"
 
-#define DEFAULT_BAUDRATE            (115200)
+#define DEFAULT_BAUDRATE (115200)
 
-#define SEQNUM_LEN                  (4)
-#define CRC_LEN                     (2)
+#define SEQNUM_LEN       (4)
+#define CRC_LEN          (2)
 
 static const struct morsectrl_transport_ops uart_slip_ops;
 
@@ -135,7 +135,6 @@ static int uart_slip_parse(struct morsectrl_transport **transport,
     return 0;
 }
 
-
 /**
  * @brief Initialise an SLIP over UART interface.
  *
@@ -149,12 +148,13 @@ static int uart_slip_init(struct morsectrl_transport *transport)
     struct uart_ctx *ctx;
     struct uart_config *config = uart_slip_cfg(transport);
 
-
     srand(time(NULL));
 
     ctx = uart_init(config);
     if (ctx == NULL)
+    {
         return ETRANSERR;
+    }
     uart_slip_ctx_set(transport, ctx);
 
     return ETRANSSUCC;
@@ -175,7 +175,6 @@ static int uart_slip_deinit(struct morsectrl_transport *transport)
     return uart_deinit(ctx);
 }
 
-
 /**
  * @brief Allocate @ref morsectrl_transport_buff.
  *
@@ -189,14 +188,20 @@ static struct morsectrl_transport_buff *uart_slip_alloc(struct morsectrl_transpo
     struct morsectrl_transport_buff *buff;
 
     if (!transport)
+    {
         return NULL;
+    }
 
     if (size <= 0)
+    {
         return NULL;
+    }
 
     buff = calloc(1, sizeof(*buff));
     if (!buff)
+    {
         return NULL;
+    }
 
     buff->capacity = size + SEQNUM_LEN + CRC_LEN;
     buff->memblock = calloc(1, buff->capacity);
@@ -217,7 +222,6 @@ static int uart_slip_tx_char(uint8_t c, void *arg)
     struct morsectrl_transport *transport = arg;
     struct uart_ctx *ctx = uart_slip_ctx(transport);
 
-
     ret = uart_write(ctx, &c, 1);
     if (ret == 1)
     {
@@ -230,8 +234,8 @@ static int uart_slip_tx_char(uint8_t c, void *arg)
 }
 
 static int uart_slip_send(struct morsectrl_transport *transport,
-                         struct morsectrl_transport_buff *req,
-                         struct morsectrl_transport_buff *resp)
+                          struct morsectrl_transport_buff *req,
+                          struct morsectrl_transport_buff *resp)
 {
     struct uart_ctx *ctx;
     int ret = -ETRANSERR;
@@ -256,8 +260,10 @@ static int uart_slip_send(struct morsectrl_transport *transport,
     /* Append random sequence number */
     cmd_seq_num_field = req->data + req->data_len;
     req->data_len += SEQNUM_LEN;
-    MCTRL_ASSERT(req->data_len <= req->capacity, "Tx buffer insufficient (%u < %u)",
-                 req->capacity, req->data_len);
+    MCTRL_ASSERT(req->data_len <= req->capacity,
+                 "Tx buffer insufficient (%u < %u)",
+                 req->capacity,
+                 req->data_len);
     for (i = 0; i < SEQNUM_LEN; i++)
     {
         /* NOLINTNEXTLINE(runtime/threadsafe_fn)*/
@@ -268,8 +274,10 @@ static int uart_slip_send(struct morsectrl_transport *transport,
     crc = crc16_gen(req->data, req->data_len);
     crc_field = req->data + req->data_len;
     req->data_len += CRC_LEN;
-    MCTRL_ASSERT(req->data_len <= req->capacity, "Tx buffer insufficient (%u < %u)",
-                 req->capacity, req->data_len);
+    MCTRL_ASSERT(req->data_len <= req->capacity,
+                 "Tx buffer insufficient (%u < %u)",
+                 req->capacity,
+                 req->data_len);
     crc_field[0] = crc & 0x0ff;
     crc_field[1] = (crc >> 8) & 0x0ff;
 
@@ -289,6 +297,7 @@ static int uart_slip_send(struct morsectrl_transport *transport,
 
     clock_t timeout;
     clock_t last_time;
+
     enum
     {
         SLEEP_DURATION_MS = 1,
@@ -301,8 +310,7 @@ static int uart_slip_send(struct morsectrl_transport *transport,
         timeout = START_OF_TRANSFER_TIMEOUT_CLOCKS;
         last_time = clock();
         slip_rx_state_reset(&slip_rx_state);
-        do
-        {
+        do {
             uint8_t rx_char;
             ret = uart_read(ctx, &rx_char, 1);
             if (ret < 0)
@@ -404,6 +412,7 @@ static const struct morsectrl_transport_ops uart_slip_ops = {
     .reset_device = NULL,
     .get_ifname = NULL,
     .connect = NULL,
+    .disconnect = NULL,
 };
 
 REGISTER_TRANSPORT(uart_slip_ops);

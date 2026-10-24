@@ -18,10 +18,13 @@ static struct
 
 int rtc_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args,
+    MM_INIT_ARGTABLE(
+        mm_args,
         "Get or set the real-time clock",
-        args.set_val = arg_str0("s", "set", "<epoch time>",
-            "Set the real-time clock to the given value (seconds)"),
+        args.set_val = arg_str0("s",
+                                "set",
+                                "<epoch time>",
+                                "Set the real-time clock to the given value (seconds)"),
         arg_rem(NULL, "If omitted, the current value is printed"));
     return 0;
 }
@@ -38,7 +41,9 @@ int rtc(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*rsp));
 
     if (!cmd_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(cmd_tbuff, struct morse_cmd_req_rtc);
     rsp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_rtc);
@@ -60,8 +65,7 @@ int rtc(struct morsectrl *mors, int argc, char *argv[])
         req->epoch_time_us = htole64(epoch_s * 1000000ULL);
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_RTC,
-                                 cmd_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_RTC, cmd_tbuff, rsp_tbuff);
 
 exit:
     if (!ret && !req->write)

@@ -12,7 +12,6 @@
 #include "command.h"
 #include "utilities.h"
 
-
 static void print_error(enum morse_cmd_dhcp_retcode code)
 {
     switch (code)
@@ -56,16 +55,21 @@ static struct
 
 int dhcpc_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Configure DHCP client offload",
-        args.option = arg_rex1(NULL, NULL, "(enable|discover|get|clear|renew|rebind|update)",
-             "{enable|discover|get|clear|renew|rebind|update}", 0, NULL),
-        arg_rem("enable", "Enable DHCP client"),
-        arg_rem("discover", "Do a discovery and obtain a lease"),
-        arg_rem("get", "Get the current lease"),
-        arg_rem("clear", "Clear the current lease"),
-        arg_rem("renew", "Renew the current lease"),
-        arg_rem("rebind", "Rebind the current lease"),
-        arg_rem("update", "Send a lease update to the driver"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Configure DHCP client offload",
+                     args.option = arg_rex1(NULL,
+                                            NULL,
+                                            "(enable|discover|get|clear|renew|rebind|update)",
+                                            "{enable|discover|get|clear|renew|rebind|update}",
+                                            0,
+                                            NULL),
+                     arg_rem("enable", "Enable DHCP client"),
+                     arg_rem("discover", "Do a discovery and obtain a lease"),
+                     arg_rem("get", "Get the current lease"),
+                     arg_rem("clear", "Clear the current lease"),
+                     arg_rem("renew", "Renew the current lease"),
+                     arg_rem("rebind", "Rebind the current lease"),
+                     arg_rem("update", "Send a lease update to the driver"));
     return 0;
 }
 
@@ -93,8 +97,7 @@ int dhcpc(struct morsectrl *mors, int argc, char *argv[])
     cmd_dhcp = TBUFF_TO_REQ(cmd_tbuff, struct morse_cmd_req_dhcp_offload);
     rsp_dhcp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_dhcp_offload);
 
-    if (cmd_dhcp == NULL ||
-        rsp_dhcp == NULL)
+    if (cmd_dhcp == NULL || rsp_dhcp == NULL)
     {
         ret = -1;
         goto exit;
@@ -132,10 +135,7 @@ int dhcpc(struct morsectrl *mors, int argc, char *argv[])
         cmd_dhcp->opcode = htole32(MORSE_CMD_DHCP_OPCODE_SEND_LEASE_UPDATE);
     }
 
-    ret = morsectrl_send_command(mors->transport,
-                                 MORSE_CMD_ID_DHCP_OFFLOAD,
-                                 cmd_tbuff,
-                                 rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_DHCP_OFFLOAD, cmd_tbuff, rsp_tbuff);
 
     if (ret < 0)
     {
@@ -156,16 +156,26 @@ int dhcpc(struct morsectrl *mors, int argc, char *argv[])
             router.as_u32 = le32toh(rsp_dhcp->router);
             dns.as_u32 = le32toh(rsp_dhcp->dns);
             mctrl_print("Current DHCP Lease\n");
-            mctrl_print("IP Address: %d.%d.%d.%d\n", my_ip.octet[0],
-                    my_ip.octet[1], my_ip.octet[2], my_ip.octet[3]);
-            mctrl_print("Netmask: %d.%d.%d.%d\n", netmask.octet[0],
-                    netmask.octet[1], netmask.octet[2],
-                    netmask.octet[3]);
-            mctrl_print("Router Address: %d.%d.%d.%d\n", router.octet[0],
-                    router.octet[1], router.octet[2],
-                    router.octet[3]);
-            mctrl_print("DNS Address: %d.%d.%d.%d\n", dns.octet[0],
-                    dns.octet[1], dns.octet[2], dns.octet[3]);
+            mctrl_print("IP Address: %d.%d.%d.%d\n",
+                        my_ip.octet[0],
+                        my_ip.octet[1],
+                        my_ip.octet[2],
+                        my_ip.octet[3]);
+            mctrl_print("Netmask: %d.%d.%d.%d\n",
+                        netmask.octet[0],
+                        netmask.octet[1],
+                        netmask.octet[2],
+                        netmask.octet[3]);
+            mctrl_print("Router Address: %d.%d.%d.%d\n",
+                        router.octet[0],
+                        router.octet[1],
+                        router.octet[2],
+                        router.octet[3]);
+            mctrl_print("DNS Address: %d.%d.%d.%d\n",
+                        dns.octet[0],
+                        dns.octet[1],
+                        dns.octet[2],
+                        dns.octet[3]);
         }
     }
 

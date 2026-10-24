@@ -11,10 +11,11 @@
 
 extern char TOOL_NAME[];
 
-#define MM_ARGTABLE_ENABLE_REGEX "(enable|disable|1|0)"
+#define MM_ARGTABLE_ENABLE_REGEX    "(enable|disable|1|0)"
 #define MM_ARGTABLE_ENABLE_DATATYPE "{enable|disable}"
 
-struct mm_argtable {
+struct mm_argtable
+{
     int count;
     const char *desc;
     struct arg_lit *help;
@@ -22,12 +23,12 @@ struct mm_argtable {
     void **argtable;
 };
 
-void mctrl_print(const char* format, ...);
+void mctrl_print(const char *format, ...);
 
 /* Returns 1 if any of the given argtables parsed --help in their argument list,
  * otherwise returns 0
  */
-static inline int mm_check_help_argtable(struct mm_argtable * tables[], size_t size)
+static inline int mm_check_help_argtable(struct mm_argtable *tables[], size_t size)
 {
     for (int i = 0; i < size; i++)
     {
@@ -60,13 +61,17 @@ static inline void mm_help_main_argtable(struct mm_argtable *mm_args)
     mctrl_print("%s", TOOL_NAME);
     arg_print_syntax(stdout, mm_args->argtable, "\n");
     if (mm_args->desc)
+    {
         mctrl_print("    %s\n", mm_args->desc);
+    }
     arg_print_glossary(stdout, mm_args->argtable, "        %-30s%s\n");
     return;
 }
 
-static inline int mm_parse_argtable_noerror(const char *name, struct mm_argtable *mm_args,
-                                            int argc, char **argv)
+static inline int mm_parse_argtable_noerror(const char *name,
+                                            struct mm_argtable *mm_args,
+                                            int argc,
+                                            char **argv)
 {
     int nerrors;
 
@@ -80,8 +85,10 @@ static inline int mm_parse_argtable_noerror(const char *name, struct mm_argtable
     return nerrors;
 }
 
-static inline int mm_parse_argtable(const char *name, struct mm_argtable *mm_args,
-                                    int argc, char **argv)
+static inline int mm_parse_argtable(const char *name,
+                                    struct mm_argtable *mm_args,
+                                    int argc,
+                                    char **argv)
 {
     int nerrors = mm_parse_argtable_noerror(name, mm_args, argc, argv);
 
@@ -128,16 +135,14 @@ static inline void mm_free_argtable(struct mm_argtable *mm_args)
 }
 
 // NOLINT(-whitespace/comma)
-#define MM_INIT_ARGTABLE(_argtable, _desc, ...)                            \
-    do {                                                                   \
-        void *tmp_table[] = {                                              \
-            (_argtable)->help = arg_lit0("h", "help", NULL),               \
-            ##__VA_ARGS__,                                                 \
-            (_argtable)->end = arg_end(20)                                 \
-    };                                                                     \
-        (_argtable)->desc = (_desc);                                       \
-        (_argtable)->argtable = malloc(sizeof(tmp_table));                 \
-        memcpy((_argtable)->argtable, tmp_table, sizeof(tmp_table));       \
-        (_argtable)->count = sizeof(tmp_table) / sizeof((_argtable)->end); \
+#define MM_INIT_ARGTABLE(_argtable, _desc, ...)                                \
+    do {                                                                       \
+        void *tmp_table[] = { (_argtable)->help = arg_lit0("h", "help", NULL), \
+                              ##__VA_ARGS__,                                   \
+                              (_argtable)->end = arg_end(20) };                \
+        (_argtable)->desc = (_desc);                                           \
+        (_argtable)->argtable = malloc(sizeof(tmp_table));                     \
+        memcpy((_argtable)->argtable, tmp_table, sizeof(tmp_table));           \
+        (_argtable)->count = sizeof(tmp_table) / sizeof((_argtable)->end);     \
     } while (0)
 // NOLINT(+whitespace/comma)

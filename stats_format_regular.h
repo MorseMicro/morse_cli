@@ -8,7 +8,7 @@
 #pragma once
 
 /** Get item format function table  */
-const struct format_table* stats_format_get_formatter_table_regular(enum format_type format);
+const struct format_table *stats_format_get_formatter_table_regular(enum format_type format);
 
 /** Start formatting output */
 void stats_format_start_regular(enum format_type format);

@@ -31,12 +31,14 @@ int hw_version(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*hw_version));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     hw_version = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_get_hw_version);
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_HW_VERSION,
-                                 req_tbuff, rsp_tbuff);
+    ret =
+        morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_HW_VERSION, req_tbuff, rsp_tbuff);
 exit:
     if (ret >= 0)
     {

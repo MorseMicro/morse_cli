@@ -21,10 +21,10 @@
 #include "elf_file.h"
 #include "utilities.h"
 
-#define HOST_FLASH_BASE_MASK        (0xFFFF0000)
-#define HOST_IFLASH_BASE_ADDR       (0x00400000)
-#define HOST_DFLASH_BASE_ADDR       (0x00C00000)
-#define MAX_NUM_SECTION_HEADERS     (100U)
+#define HOST_FLASH_BASE_MASK    (0xFFFF0000)
+#define HOST_IFLASH_BASE_ADDR   (0x00400000)
+#define HOST_DFLASH_BASE_ADDR   (0x00C00000)
+#define MAX_NUM_SECTION_HEADERS (100U)
 
 #define LOAD_BCF_SECTION_TOT    (2) /* board_config section plus regdom section */
 
@@ -46,13 +46,15 @@ int get_file_header(const uint8_t *data, Elf32_Ehdr *ehdr)
         (p->e_ident[EI_MAG3] != ELFMAG3))
     {
         mctrl_err("Magic check failed 0x%02X 0x%02X 0x%02X 0x%02X\n",
-               p->e_ident[EI_MAG0], p->e_ident[EI_MAG1], p->e_ident[EI_MAG2], p->e_ident[EI_MAG3]);
+                  p->e_ident[EI_MAG0],
+                  p->e_ident[EI_MAG1],
+                  p->e_ident[EI_MAG2],
+                  p->e_ident[EI_MAG3]);
         return -EBADF;
     }
 
     /* elf32 and little endian */
-    if ((p->e_ident[EI_DATA]  != ELFDATA2LSB) ||
-        (p->e_ident[EI_CLASS] != ELFCLASS32))
+    if ((p->e_ident[EI_DATA] != ELFDATA2LSB) || (p->e_ident[EI_CLASS] != ELFCLASS32))
     {
         mctrl_err("ELF not LE and 32bit\n");
         return -EINVAL;
@@ -60,25 +62,23 @@ int get_file_header(const uint8_t *data, Elf32_Ehdr *ehdr)
 
     memcpy(ehdr->e_ident, p->e_ident, sizeof(ehdr->e_ident));
 
-    ehdr->e_phoff     = le32toh((__force __le32)p->e_phoff);
+    ehdr->e_phoff = le32toh((__force __le32)p->e_phoff);
     ehdr->e_phentsize = le16toh((__force __le16)p->e_phentsize);
-    ehdr->e_phnum     = le16toh((__force __le16)p->e_phnum);
+    ehdr->e_phnum = le16toh((__force __le16)p->e_phnum);
     ehdr->e_shoff = le32toh((__force __le32)p->e_shoff);
     ehdr->e_shentsize = le16toh((__force __le16)p->e_shentsize);
-    ehdr->e_shnum     = le16toh((__force __le16)p->e_shnum);
+    ehdr->e_shnum = le16toh((__force __le16)p->e_shnum);
     ehdr->e_shstrndx = le16toh((__force __le16)p->e_shstrndx);
 
     return 0;
 }
 
-
 /*
-* Get the ii-th section header and fill in the details in shdr
-*/
+ * Get the ii-th section header and fill in the details in shdr
+ */
 int get_section_header(const uint8_t *data, const Elf32_Ehdr *ehdr, Elf32_Shdr *shdr, int ii)
 {
-    Elf32_Shdr *p = (Elf32_Shdr *)(data + ehdr->e_shoff +
-                       (ii * ehdr->e_shentsize));
+    Elf32_Shdr *p = (Elf32_Shdr *)(data + ehdr->e_shoff + (ii * ehdr->e_shentsize));
 
     shdr->sh_name = le32toh((__force __le32)p->sh_name);
     shdr->sh_type = le32toh((__force __le32)p->sh_type);
@@ -110,12 +110,16 @@ int elf_file_load_binary_data(FILE *infile, Elf32_Off offset, size_t size, uint8
     bool mallocd = false;
 
     if (!buf || !infile || fstat(fileno(infile), &file_stats))
+    {
         return -ENOENT;
+    }
 
     filesize = file_stats.st_size;
 
     if (fseek(infile, offset, SEEK_SET))
+    {
         return -EIO;
+    }
 
     if (!*buf)
     {
@@ -131,14 +135,17 @@ int elf_file_load_binary_data(FILE *infile, Elf32_Off offset, size_t size, uint8
     if ((filesize - offset) < size)
     {
         mctrl_err("Error file read size greater than remaining file size (%d < %d)\n",
-               (int) (filesize - offset), (int) size);
+                  (int)(filesize - offset),
+                  (int)size);
         mctrl_err("File size, offset, read size: 0x%08x, 0x%08x, 0x%08x\n",
-               (int) filesize, offset, (int) size);
+                  (int)filesize,
+                  offset,
+                  (int)size);
     }
 
     while ((octets_read < (filesize - offset)) && (octets_read < size))
     {
-        octets_read += fread(*buf + octets_read, sizeof(uint8_t),  size - octets_read, infile);
+        octets_read += fread(*buf + octets_read, sizeof(uint8_t), size - octets_read, infile);
         if (ferror(infile))
         {
             mctrl_err("Error reading file\n");
@@ -170,7 +177,9 @@ Elf32_Phdr *elf_file_load_program_headers(FILE *infile, Elf32_Off offset, Elf32_
     int ii;
 
     if (elf_file_load_binary_data(infile, offset, sizeof(*phdr) * count, (uint8_t **)(&phdr)))
+    {
         return NULL;
+    }
 
     /* Fix endianess. */
     for (ii = 0; ii < count; ii++)
@@ -202,7 +211,9 @@ Elf32_Shdr *elf_file_load_section_headers(FILE *infile, Elf32_Off offset, Elf32_
     int ii;
 
     if (elf_file_load_binary_data(infile, offset, sizeof(*shdr) * count, (uint8_t **)(&shdr)))
+    {
         return NULL;
+    }
 
     /* Fix endianess. */
     for (ii = 0; ii < count; ii++)
@@ -234,7 +245,9 @@ int load_file_header(FILE *infile, Elf32_Ehdr *ehdr)
     uint8_t *data = NULL;
 
     if (elf_file_load_binary_data(infile, 0, sizeof(*ehdr), &data))
+    {
         return -ENOENT;
+    }
 
     if (get_file_header(data, ehdr))
     {
@@ -253,7 +266,8 @@ int load_file_header(FILE *infile, Elf32_Ehdr *ehdr)
  * An array of n_rec struct statistics_offchip_data elements is allocated in the stats_handle.
  * It is the caller's responsibility to free the array.
  */
-int morse_stats_load(struct statistics_offchip_data **stats_handle, size_t *n_rec,
+int morse_stats_load(struct statistics_offchip_data **stats_handle,
+                     size_t *n_rec,
                      const uint8_t *data)
 {
     int ii;
@@ -263,12 +277,14 @@ int morse_stats_load(struct statistics_offchip_data **stats_handle, size_t *n_re
     Elf32_Shdr sh_strtab;
     const char *sh_strs;
 
-    if (get_file_header((const uint8_t *)data, &ehdr) != 0) {
+    if (get_file_header((const uint8_t *)data, &ehdr) != 0)
+    {
         mctrl_err("Wrong file format\n");
         return -ENOENT;
     }
 
-    if (get_section_header(data, &ehdr, &sh_strtab, ehdr.e_shstrndx) != 0) {
+    if (get_section_header(data, &ehdr, &sh_strtab, ehdr.e_shstrndx) != 0)
+    {
         mctrl_err("Invalid firmware - missing string table\n");
         return -ENXIO;
     }
@@ -280,7 +296,9 @@ int morse_stats_load(struct statistics_offchip_data **stats_handle, size_t *n_re
     for (ii = 0; ii < ehdr.e_shnum; ii++)
     {
         if (get_section_header(data, &ehdr, &shdr, ii) != 0)
+        {
             continue;
+        }
 
         if (strstr(sh_strs + shdr.sh_name, "_offchip_"))
         {
@@ -296,7 +314,9 @@ int morse_stats_load(struct statistics_offchip_data **stats_handle, size_t *n_re
         for (ii = 0; ii < ehdr.e_shnum; ii++)
         {
             if (get_section_header(data, &ehdr, &shdr, ii) != 0)
+            {
                 continue;
+            }
 
             if (strstr(sh_strs + shdr.sh_name, "_offchip_"))
             {
@@ -329,4 +349,3 @@ void print_shdr(Elf32_Shdr *shdr)
     mctrl_print("\tsh_addralign: %u\n", shdr->sh_addralign);
     mctrl_print("\tsh_entsize:   0x%08x\n", shdr->sh_entsize);
 }
-

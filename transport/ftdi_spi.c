@@ -20,67 +20,65 @@
 #include "../win/strsep.h"
 #endif
 
+#define MM_OCTETS_OF_INIT_CLK         (18)
 
-#define MM_OCTETS_OF_INIT_CLK           (18)
+#define MMDEBUG_CS_PIN_DEFAULT        SPI_CONFIG_OPTION_CS_DBUS3
+#define MMDEBUG_CS_ACTIVE_LOW_DEFAULT true
+#define MMDEBUG_JTAGRST_PIN_DEFAULT   (0)
+#define MMDEBUG_RST_PIN_DEFAULT       (1)
+#define MMDEBUG_RESET_MS_DEFAULT      (100)
+#define MMDEBUG_CPOL_DEFAULT          false
+#define MMDEBUG_CPHA_DEFAULT          false
+#define MMDEBUG_LATENCY_DEFAULT       (0)
+#define MMDEBUG_MAX_CHANNELS          (4UL)
 
-#define MMDEBUG_CS_PIN_DEFAULT          SPI_CONFIG_OPTION_CS_DBUS3
-#define MMDEBUG_CS_ACTIVE_LOW_DEFAULT   true
-#define MMDEBUG_JTAGRST_PIN_DEFAULT     (0)
-#define MMDEBUG_RST_PIN_DEFAULT         (1)
-#define MMDEBUG_RESET_MS_DEFAULT        (100)
-#define MMDEBUG_CPOL_DEFAULT            false
-#define MMDEBUG_CPHA_DEFAULT            false
-#define MMDEBUG_LATENCY_DEFAULT         (0)
-#define MMDEBUG_MAX_CHANNELS            (4UL)
+#define FTDI_SPI_MIN_FREQ_KHZ         (1)
+#define FTDI_SPI_MAX_FREQ_KHZ         (30000)
 
-#define FTDI_SPI_MIN_FREQ_KHZ           (1)
-#define FTDI_SPI_MAX_FREQ_KHZ           (30000)
+#define MMDEBUG_FREQ_KHZ_DEFAULT      FTDI_SPI_MAX_FREQ_KHZ
 
-#define MMDEBUG_FREQ_KHZ_DEFAULT        FTDI_SPI_MAX_FREQ_KHZ
-
-#define FTDI_SPI_OPTS_BITS              BIT(0)
-#define FTDI_SPI_OPTS_CS_START          BIT(1)
-#define FTDI_SPI_OPTS_CS_FINISH         BIT(2)
+#define FTDI_SPI_OPTS_BITS            BIT(0)
+#define FTDI_SPI_OPTS_CS_START        BIT(1)
+#define FTDI_SPI_OPTS_CS_FINISH       BIT(2)
 
 /* GPIO are from 0-7, 4 on each channel. */
-#define FTDI_SPI_MAX_GPIO               (3)
-#define FTDI_SPI_GPIO_OFFSET            (4)
-#define FTDI_SPI_GPIOL_MASK             (0xFF)
+#define FTDI_SPI_MAX_GPIO                 (3)
+#define FTDI_SPI_GPIO_OFFSET              (4)
+#define FTDI_SPI_GPIOL_MASK               (0xFF)
 
-#define FTDI_SPI_JUNK_OCTET             (0xFF)
+#define FTDI_SPI_JUNK_OCTET               (0xFF)
 
-#define FTDI_SPI_STR_CPOL               "cpol"
-#define FTDI_SPI_STR_CPHA               "cpha"
-#define FTDI_SPI_STR_FREQ               "freq_khz"
-#define FTDI_SPI_STR_LAG                "latency"
-#define FTDI_SPI_STR_CS_POL             "cs_pol"
-#define FTDI_SPI_STR_CS_PIN             "cs_pin"
-#define FTDI_SPI_STR_RST_PIN            "reset_pin_num"
-#define FTDI_SPI_STR_JTAGRST_PIN        "jtag_reset_pin_num"
-#define FTDI_SPI_STR_RESET_MS           "reset_ms"
-#define FTDI_SPI_STR_SERIAL_NUM         "serial_num"
-#define FTDI_SPI_STR_HELP               "help"
+#define FTDI_SPI_STR_CPOL                 "cpol"
+#define FTDI_SPI_STR_CPHA                 "cpha"
+#define FTDI_SPI_STR_FREQ                 "freq_khz"
+#define FTDI_SPI_STR_LAG                  "latency"
+#define FTDI_SPI_STR_CS_POL               "cs_pol"
+#define FTDI_SPI_STR_CS_PIN               "cs_pin"
+#define FTDI_SPI_STR_RST_PIN              "reset_pin_num"
+#define FTDI_SPI_STR_JTAGRST_PIN          "jtag_reset_pin_num"
+#define FTDI_SPI_STR_RESET_MS             "reset_ms"
+#define FTDI_SPI_STR_SERIAL_NUM           "serial_num"
+#define FTDI_SPI_STR_HELP                 "help"
 
-#define RESP_TIMEOUT_MS                 (3000)
-#define RESP_POLL_INTERVAL_MS           (100)
+#define RESP_TIMEOUT_MS                   (3000)
+#define RESP_POLL_INTERVAL_MS             (100)
 
-#define FTDI_SPI_PINSTATE_TO_VAL(x)     (((x) >> 8) & 0xFF)
-#define FTDI_SPI_PINSTATE_TO_DIR(x)     ((x) & 0xFF)
+#define FTDI_SPI_PINSTATE_TO_VAL(x)       (((x) >> 8) & 0xFF)
+#define FTDI_SPI_PINSTATE_TO_DIR(x)       ((x) & 0xFF)
 
-#define MM610X_TRIGGER_ADDR                 (0x100A6010)
-#define MM610X_STATUS_ADDR                  (0x100A6060)
-#define MM610X_STATUS_CLR_ADDR              (0x100A6068)
+#define MM610X_TRIGGER_ADDR               (0x100A6010)
+#define MM610X_STATUS_ADDR                (0x100A6060)
+#define MM610X_STATUS_CLR_ADDR            (0x100A6068)
 
-#define MM810X_TRIGGER_ADDR                 (0x00003c10) /* hostsync_reg1 */
-#define MM810X_STATUS_ADDR                  (0x00003c60) /* hostsync_reg7 */
-#define MM810X_STATUS_CLR_ADDR              (0x00003c68) /* hostsync_reg7_clear */
+#define MM81XX_TRIGGER_ADDR               (0x00003c10) /* hostsync_reg1 */
+#define MM81XX_STATUS_ADDR                (0x00003c60) /* hostsync_reg7 */
+#define MM81XX_STATUS_CLR_ADDR            (0x00003c68) /* hostsync_reg7_clear */
 
-#define MM_CMD_MASK                     BIT(1)
-#define MM_CMD_ADDR_OFFSET              (16)
-#define MM_RESP_ADDR_OFFSET             (20)
+#define MM_CMD_MASK                       BIT(1)
+#define MM_CMD_ADDR_OFFSET                (16)
+#define MM_RESP_ADDR_OFFSET               (20)
 
-#define FTDI_SPI_FREQ_KHZ_TO_HZ(freq_khz)  ((freq_khz) * 1000)
-
+#define FTDI_SPI_FREQ_KHZ_TO_HZ(freq_khz) ((freq_khz) * 1000)
 
 static const struct morsectrl_transport_ops ftdi_spi_ops;
 
@@ -255,22 +253,25 @@ static bool ftdi_spi_print_config_usage(const char *str, const char *key)
     }
     mctrl_print("<config string> is a comma-separated list of <keyword>=<value>, "
                 "where <keyword> is one of the following\n");
-    mctrl_print("\t%s - Clock polarity (default %d)\n", FTDI_SPI_STR_CPOL,
-                    MMDEBUG_CPOL_DEFAULT);
+    mctrl_print("\t%s - Clock polarity (default %d)\n", FTDI_SPI_STR_CPOL, MMDEBUG_CPOL_DEFAULT);
     mctrl_print("\t%s - Clock phase (default %d)\n", FTDI_SPI_STR_CPHA, MMDEBUG_CPHA_DEFAULT);
-    mctrl_print("\t%s - Frequency to use (default %d)\n", FTDI_SPI_STR_FREQ,
-                    MMDEBUG_FREQ_KHZ_DEFAULT);
+    mctrl_print("\t%s - Frequency to use (default %d)\n",
+                FTDI_SPI_STR_FREQ,
+                MMDEBUG_FREQ_KHZ_DEFAULT);
     mctrl_print("\t%s - Latency (default %d)\n", FTDI_SPI_STR_LAG, MMDEBUG_LATENCY_DEFAULT);
-    mctrl_print("\t%s - CS Polarity (default %d)\n", FTDI_SPI_STR_CS_POL,
-                    MMDEBUG_CS_ACTIVE_LOW_DEFAULT);
-    mctrl_print("\t%s - CS pin number (default %d)\n", FTDI_SPI_STR_CS_PIN,
-                    MMDEBUG_CS_PIN_DEFAULT);
-    mctrl_print("\t%s - Reset pin number (default %d)\n", FTDI_SPI_STR_RST_PIN,
-                    MMDEBUG_RST_PIN_DEFAULT);
-    mctrl_print("\t%s - JTAG reset pin number (default %d)\n", FTDI_SPI_STR_JTAGRST_PIN,
-                    MMDEBUG_JTAGRST_PIN_DEFAULT);
-    mctrl_print("\t%s - Reset time (default %d)\n", FTDI_SPI_STR_RESET_MS,
-                    MMDEBUG_RESET_MS_DEFAULT);
+    mctrl_print("\t%s - CS Polarity (default %d)\n",
+                FTDI_SPI_STR_CS_POL,
+                MMDEBUG_CS_ACTIVE_LOW_DEFAULT);
+    mctrl_print("\t%s - CS pin number (default %d)\n", FTDI_SPI_STR_CS_PIN, MMDEBUG_CS_PIN_DEFAULT);
+    mctrl_print("\t%s - Reset pin number (default %d)\n",
+                FTDI_SPI_STR_RST_PIN,
+                MMDEBUG_RST_PIN_DEFAULT);
+    mctrl_print("\t%s - JTAG reset pin number (default %d)\n",
+                FTDI_SPI_STR_JTAGRST_PIN,
+                MMDEBUG_JTAGRST_PIN_DEFAULT);
+    mctrl_print("\t%s - Reset time (default %d)\n",
+                FTDI_SPI_STR_RESET_MS,
+                MMDEBUG_RESET_MS_DEFAULT);
     mctrl_print("\t%s - Serial number to use\n", FTDI_SPI_STR_SERIAL_NUM);
     mctrl_print("\t%s - Prints this message\n", FTDI_SPI_STR_HELP);
 
@@ -332,28 +333,52 @@ static int ftdi_spi_parse(struct morsectrl_transport **transport,
         while ((ptr = strsep(&cpy, ",")) != NULL)
         {
             if (ftdi_spi_get_bool(ptr, FTDI_SPI_STR_CPOL, &cpol))
+            {
                 continue;
+            }
             if (ftdi_spi_get_bool(ptr, FTDI_SPI_STR_CPHA, &cpha))
+            {
                 continue;
+            }
             if (ftdi_spi_get_uint32(ptr, FTDI_SPI_STR_FREQ, &freq_khz))
+            {
                 continue;
+            }
             if (ftdi_spi_get_uint8(ptr, FTDI_SPI_STR_LAG, &chan_config->LatencyTimer))
+            {
                 continue;
+            }
             if (ftdi_spi_get_bool(ptr, FTDI_SPI_STR_CS_POL, &cs_active_low))
+            {
                 continue;
+            }
             if (ftdi_spi_get_uint32(ptr, FTDI_SPI_STR_CS_PIN, &cs_pin))
+            {
                 continue;
+            }
             if (ftdi_spi_get_uint8(ptr, FTDI_SPI_STR_RST_PIN, &reset_pin_num))
+            {
                 continue;
+            }
             if (ftdi_spi_get_uint8(ptr, FTDI_SPI_STR_JTAGRST_PIN, &jtag_reset_pin_num))
+            {
                 continue;
+            }
             if (ftdi_spi_get_uint32(ptr, FTDI_SPI_STR_RESET_MS, &config->reset_ms))
+            {
                 continue;
-            if (ftdi_spi_get_string(ptr, FTDI_SPI_STR_SERIAL_NUM, config->serial_num,
+            }
+            if (ftdi_spi_get_string(ptr,
+                                    FTDI_SPI_STR_SERIAL_NUM,
+                                    config->serial_num,
                                     sizeof(config->serial_num)))
+            {
                 continue;
+            }
             if (ftdi_spi_print_config_usage(ptr, FTDI_SPI_STR_HELP))
+            {
                 exit(ETRANSSUCC);
+            }
 
             config_error++;
         }
@@ -369,55 +394,73 @@ static int ftdi_spi_parse(struct morsectrl_transport **transport,
     if (!cpol)
     {
         if (!cpha)
+        {
             chan_config->configOptions |= SPI_CONFIG_OPTION_MODE0;
+        }
         else
+        {
             chan_config->configOptions |= SPI_CONFIG_OPTION_MODE1;
+        }
     }
     else
     {
         if (!cpha)
+        {
             chan_config->configOptions |= SPI_CONFIG_OPTION_MODE2;
+        }
         else
+        {
             chan_config->configOptions |= SPI_CONFIG_OPTION_MODE3;
+        }
     }
 
     if (freq_khz > FTDI_SPI_MAX_FREQ_KHZ)
+    {
         chan_config->ClockRate = FTDI_SPI_FREQ_KHZ_TO_HZ(FTDI_SPI_MAX_FREQ_KHZ);
+    }
     else if (freq_khz < FTDI_SPI_MIN_FREQ_KHZ)
+    {
         chan_config->ClockRate = FTDI_SPI_FREQ_KHZ_TO_HZ(FTDI_SPI_MIN_FREQ_KHZ);
+    }
     else
+    {
         chan_config->ClockRate = FTDI_SPI_FREQ_KHZ_TO_HZ(freq_khz);
+    }
 
     if (cs_active_low)
+    {
         chan_config->configOptions |= SPI_CONFIG_OPTION_CS_ACTIVELOW;
+    }
     else
+    {
         chan_config->configOptions |= SPI_CONFIG_OPTION_CS_ACTIVEHIGH;
+    }
 
     switch (cs_pin)
     {
-    case 3:
-        chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS3;
-        break;
+        case 3:
+            chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS3;
+            break;
 
-    case 4:
-        chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS4;
-        break;
+        case 4:
+            chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS4;
+            break;
 
-    case 5:
-        chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS5;
-        break;
+        case 5:
+            chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS5;
+            break;
 
-    case 6:
-        chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS6;
-        break;
+        case 6:
+            chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS6;
+            break;
 
-    case 7:
-        chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS7;
-        break;
+        case 7:
+            chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS7;
+            break;
 
-    default:
-        chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS3;
-        cs_pin = MMDEBUG_CS_PIN_DEFAULT;
+        default:
+            chan_config->configOptions |= SPI_CONFIG_OPTION_CS_DBUS3;
+            cs_pin = MMDEBUG_CS_PIN_DEFAULT;
     }
 
     config->jtag_reset_pin_num = BIT(jtag_reset_pin_num + FTDI_SPI_GPIO_OFFSET);
@@ -434,8 +477,8 @@ static int ftdi_spi_parse(struct morsectrl_transport **transport,
         mctrl_print("Reset Pin       = %d\n", reset_pin_num);
         mctrl_print("JTAG Reset Pin  = %d\n", jtag_reset_pin_num);
         mctrl_print("Reset time (ms) = %u\n", config->reset_ms);
-        mctrl_print("Serial Number   = %s\n", strlen(config->serial_num) ?
-                                              config->serial_num : "N/A");
+        mctrl_print("Serial Number   = %s\n",
+                    strlen(config->serial_num) ? config->serial_num : "N/A");
     }
 
     return 0;
@@ -479,19 +522,17 @@ static int ftdi_spi_init(struct morsectrl_transport *transport)
 {
     struct morsectrl_ftdi_spi_state *state = ftdi_spi_state(transport);
     struct morsectrl_ftdi_spi_cfg *config = ftdi_spi_cfg(transport);
-    struct morsectrl_ftdi_spi_chan_info spi_chan_info = {
-        .spi_loc_id = UINT32_MAX,
-        .spi_loc_id_ch = UINT32_MAX,
-        .reset_loc_id = UINT32_MAX,
-        .reset_loc_id_ch = UINT32_MAX
-    };
+    struct morsectrl_ftdi_spi_chan_info spi_chan_info = { .spi_loc_id = UINT32_MAX,
+                                                          .spi_loc_id_ch = UINT32_MAX,
+                                                          .reset_loc_id = UINT32_MAX,
+                                                          .reset_loc_id_ch = UINT32_MAX };
     FT_DEVICE_LIST_INFO_NODE device_node;
     FT_STATUS status;
     DWORD num_chan;
     DWORD verMPSSE = 0;
     DWORD verD2XX = 0;
     unsigned int ii;
-    char serial_num_list[MMDEBUG_MAX_CHANNELS][MAX_SERIAL_NUMBER_LEN] = {"\0"};
+    char serial_num_list[MMDEBUG_MAX_CHANNELS][MAX_SERIAL_NUMBER_LEN] = { "\0" };
 
     Init_libMPSSE();
 
@@ -505,7 +546,9 @@ static int ftdi_spi_init(struct morsectrl_transport *transport)
     status = SPI_GetNumChannels(&num_chan);
 
     if (status != FT_OK)
+    {
         return -ETRANSFTDISPIERR;
+    }
 
     if (transport->debug)
     {
@@ -518,7 +561,7 @@ static int ftdi_spi_init(struct morsectrl_transport *transport)
         return -ETRANSFTDISPIERR;
     }
 
-    for (ii = 0; ii < num_chan; ii ++)
+    for (ii = 0; ii < num_chan; ii++)
     {
         status = SPI_GetChannelInfo(ii, &device_node);
         if (status != FT_OK)
@@ -531,7 +574,9 @@ static int ftdi_spi_init(struct morsectrl_transport *transport)
         if (config->serial_num[0])
         {
             if (!strncmp(config->serial_num, device_node.SerialNumber, strlen(config->serial_num)))
+            {
                 ftdi_spi_set_spi_and_reset_chan(device_node.LocId, ii, &spi_chan_info);
+            }
         }
         else
         {
@@ -554,8 +599,9 @@ static int ftdi_spi_init(struct morsectrl_transport *transport)
 
     if (transport->debug)
     {
-        mctrl_print("SPI, reset on channels: %u, %u\n", spi_chan_info.spi_loc_id_ch,
-                                                        spi_chan_info.reset_loc_id_ch);
+        mctrl_print("SPI, reset on channels: %u, %u\n",
+                    spi_chan_info.spi_loc_id_ch,
+                    spi_chan_info.reset_loc_id_ch);
     }
 
     if (spi_chan_info.spi_loc_id_ch == UINT32_MAX || (spi_chan_info.reset_loc_id_ch == UINT32_MAX))
@@ -567,7 +613,9 @@ static int ftdi_spi_init(struct morsectrl_transport *transport)
             for (int i = 0; i < MORSE_ARRAY_SIZE(serial_num_list); i++)
             {
                 if (serial_num_list[i][0])
+                {
                     mctrl_print("\tchannel %d - %s\n", i, serial_num_list[i]);
+                }
             }
         }
         return -ETRANSFTDISPIERR;
@@ -641,17 +689,23 @@ static struct morsectrl_transport_buff *ftdi_spi_alloc(struct morsectrl_transpor
     size_t aligned_size;
 
     if (!transport)
+    {
         return NULL;
+    }
 
     if (size <= 0)
+    {
         return NULL;
+    }
 
     /* Alignment to word boundaries. */
     aligned_size = align_size(size, sizeof(uint32_t));
 
     buff = malloc(sizeof(*buff));
     if (!buff)
+    {
         return NULL;
+    }
 
     buff->capacity = aligned_size;
     buff->memblock = (uint8_t *)malloc(buff->capacity);
@@ -674,14 +728,14 @@ static struct morsectrl_transport_buff *ftdi_spi_alloc(struct morsectrl_transpor
  * @param size
  * @return struct morsectrl_transport_buff*
  */
-static struct morsectrl_transport_buff *ftdi_spi_write_alloc(
-    struct morsectrl_transport *transport, size_t size)
+static struct morsectrl_transport_buff *ftdi_spi_write_alloc(struct morsectrl_transport *transport,
+                                                             size_t size)
 {
     return ftdi_spi_alloc(transport, size);
 }
 
-static struct morsectrl_transport_buff *ftdi_spi_read_alloc(
-    struct morsectrl_transport *transport, size_t size)
+static struct morsectrl_transport_buff *ftdi_spi_read_alloc(struct morsectrl_transport *transport,
+                                                            size_t size)
 {
     return ftdi_spi_alloc(transport, size);
 }
@@ -696,8 +750,7 @@ static struct morsectrl_transport_buff *ftdi_spi_read_alloc(
  * @param value     Pointer to memory to store the result.
  * @return          0 on success otherwise relevant error.
  */
-static int ftdi_spi_reg_read(struct morsectrl_transport *transport,
-                             uint32_t addr, uint32_t *value)
+static int ftdi_spi_reg_read(struct morsectrl_transport *transport, uint32_t addr, uint32_t *value)
 {
     return sdio_over_spi_read_reg_32bit(transport, addr, value);
 }
@@ -712,8 +765,7 @@ static int ftdi_spi_reg_read(struct morsectrl_transport *transport,
  * @param value     Value to write.
  * @return          0 on success otherwise relevant error.
  */
-static int ftdi_spi_reg_write(struct morsectrl_transport *transport,
-                              uint32_t addr, uint32_t value)
+static int ftdi_spi_reg_write(struct morsectrl_transport *transport, uint32_t addr, uint32_t value)
 {
     return sdio_over_spi_write_reg_32bit(transport, addr, value);
 }
@@ -761,14 +813,18 @@ static int ftdi_spi_mem_write(struct morsectrl_transport *transport,
  */
 static int ftdi_spi_set_cs(struct morsectrl_transport *transport, bool assert)
 {
-    FT_HANDLE handle =  ftdi_spi_state(transport)->handle;
+    FT_HANDLE handle = ftdi_spi_state(transport)->handle;
     FT_STATUS status;
 
     /* There's no delay so apply final state. */
     if (assert)
+    {
         status = SPI_ToggleCS(handle, true);
+    }
     else
+    {
         status = SPI_ToggleCS(handle, false);
+    }
 
     if (status)
     {
@@ -800,22 +856,32 @@ static int ftdi_spi_raw_read(struct morsectrl_transport *transport,
     if (read == NULL)
     {
         if (finish)
+        {
             return ftdi_spi_set_cs(transport, false);
+        }
         else if (start)
+        {
             return ftdi_spi_set_cs(transport, true);
+        }
 
         ftdi_spi_error(-ETRANSFTDISPIERR, "Empty SPI read");
         return -ETRANSFTDISPIERR;
     }
 
     if (start)
+    {
         options |= FTDI_SPI_OPTS_CS_START;
+    }
     if (finish)
+    {
         options |= FTDI_SPI_OPTS_CS_FINISH;
+    }
 
     status = SPI_Read(ftdi_spi_state(transport)->handle,
-                      read->data, read->data_len,
-                      &size_transferred, options);
+                      read->data,
+                      read->data_len,
+                      &size_transferred,
+                      options);
 
     if (status)
     {
@@ -853,22 +919,32 @@ int ftdi_spi_raw_write(struct morsectrl_transport *transport,
     if (write == NULL)
     {
         if (finish)
+        {
             return ftdi_spi_set_cs(transport, false);
+        }
         else if (start)
+        {
             return ftdi_spi_set_cs(transport, true);
+        }
 
         ftdi_spi_error(-ETRANSFTDISPIERR, "Empty SPI read");
         return -ETRANSFTDISPIERR;
     }
 
     if (start)
+    {
         options |= FTDI_SPI_OPTS_CS_START;
+    }
     if (finish)
+    {
         options |= FTDI_SPI_OPTS_CS_FINISH;
+    }
 
     status = SPI_Write(ftdi_spi_state(transport)->handle,
-                       write->data, write->data_len,
-                       &size_transferred, options);
+                       write->data,
+                       write->data_len,
+                       &size_transferred,
+                       options);
 
     if (status)
     {
@@ -916,13 +992,20 @@ int ftdi_spi_raw_read_write(struct morsectrl_transport *transport,
     transfer_size = MIN(read->data_len, write->data_len);
 
     if (start)
+    {
         options |= FTDI_SPI_OPTS_CS_START;
+    }
     if (finish)
+    {
         options |= FTDI_SPI_OPTS_CS_FINISH;
+    }
 
     status = SPI_ReadWrite(ftdi_spi_state(transport)->handle,
-                           read->data, write->data, transfer_size,
-                           &size_transferred, options);
+                           read->data,
+                           write->data,
+                           transfer_size,
+                           &size_transferred,
+                           options);
 
     if (status)
     {
@@ -957,10 +1040,14 @@ static int ftdi_spi_send(struct morsectrl_transport *transport,
     int ret;
     int chip_id;
 
-    if (!transport || !transport->tops ||
-        !transport->tops->reg_read || !transport->tops->reg_write ||
-        !transport->tops->mem_read || !transport->tops->mem_write ||
-        !cmd || !resp)
+    if (!transport ||
+        !transport->tops ||
+        !transport->tops->reg_read ||
+        !transport->tops->reg_write ||
+        !transport->tops->mem_read ||
+        !transport->tops->mem_write ||
+        !cmd ||
+        !resp)
     {
         return -ETRANSFTDISPIERR;
     }
@@ -970,29 +1057,33 @@ static int ftdi_spi_send(struct morsectrl_transport *transport,
     chip_id = morsectrl_transport_get_chip_id(transport);
     switch (chip_id)
     {
-    case CHIP_ID_MM610X:
-        manifest_addr = MM610X_MANIFEST_ADDR;
-        trigger_addr = MM610X_TRIGGER_ADDR;
-        status_addr = MM610X_STATUS_ADDR;
-        status_clr_addr = MM610X_STATUS_CLR_ADDR;
-        break;
-    case CHIP_ID_MM810X:
-        manifest_addr = MM810X_MANIFEST_ADDR;
-        trigger_addr = MM810X_TRIGGER_ADDR;
-        status_addr = MM810X_STATUS_ADDR;
-        status_clr_addr = MM810X_STATUS_CLR_ADDR;
-        break;
-    default:
-        ftdi_spi_error(chip_id, "Could not find chip ID");
-        return -ETRANSFTDISPIERR;
+        case CHIP_ID_MM610X:
+            manifest_addr = MM610X_MANIFEST_ADDR;
+            trigger_addr = MM610X_TRIGGER_ADDR;
+            status_addr = MM610X_STATUS_ADDR;
+            status_clr_addr = MM610X_STATUS_CLR_ADDR;
+            break;
+        case CHIP_ID_MM81XX:
+            manifest_addr = MM81XX_MANIFEST_ADDR;
+            trigger_addr = MM81XX_TRIGGER_ADDR;
+            status_addr = MM81XX_STATUS_ADDR;
+            status_clr_addr = MM81XX_STATUS_CLR_ADDR;
+            break;
+        default:
+            ftdi_spi_error(chip_id, "Could not find chip ID");
+            return -ETRANSFTDISPIERR;
     }
 
     /* Locate command and response memory locations. */
     ret = tops->reg_read(transport, manifest_addr, &host_table_ptr);
     if (ret)
+    {
         goto fail;
+    }
     if (transport->debug)
+    {
         mctrl_print("\nHost table ptr: 0x%08x\n\n", host_table_ptr);
+    }
 
     ret = tops->reg_read(transport, host_table_ptr + MM_CMD_ADDR_OFFSET, &cmd_addr);
     /* For production firmware which doesn't support memcmd, the address supplied to write commands
@@ -1057,10 +1148,14 @@ static int ftdi_spi_send(struct morsectrl_transport *transport,
     {
         ret = tops->reg_read(transport, status_addr, &status);
         if (ret)
+        {
             goto fail;
+        }
 
         if (transport->debug)
+        {
             mctrl_print("\nStatus: 0x%08x\n\n", status);
+        }
 
         if (status & MM_CMD_MASK)
         {
@@ -1103,7 +1198,6 @@ fail:
     ftdi_spi_error(ret, "Failed to send command");
     return ret;
 }
-
 
 static int ftdi_spi_reset(struct morsectrl_transport *transport)
 {
@@ -1208,6 +1302,7 @@ static const struct morsectrl_transport_ops ftdi_spi_ops = {
     .reset_device = ftdi_spi_reset,
     .get_ifname = NULL,
     .connect = NULL,
+    .disconnect = NULL,
 };
 
 REGISTER_TRANSPORT(ftdi_spi_ops);

@@ -27,12 +27,13 @@ static struct mm_argtable tcpp_config;
 static struct mm_argtable tcpp_connect;
 static struct mm_argtable tcpp_transmit;
 static struct mm_argtable tcpp_disconnect;
-static struct mm_argtable *subcmds[] =
-{
-    &tcpp_config, &tcpp_connect, &tcpp_transmit, &tcpp_disconnect
-};
+static struct mm_argtable *subcmds[] = { &tcpp_config,
+                                         &tcpp_connect,
+                                         &tcpp_transmit,
+                                         &tcpp_disconnect };
 
-static struct {
+static struct
+{
     struct arg_str *ip;
     struct arg_str *netmask;
     struct arg_str *gateway;
@@ -42,22 +43,36 @@ static struct {
     struct arg_str *payload;
 } config_args;
 
-static struct {
+static struct
+{
     struct arg_str *remote_ip;
     struct arg_int *remote_port;
     struct arg_rex *remote_mac;
 } connect_args;
 
-static struct {
+static struct
+{
     struct arg_rex *command;
 } args;
 
 static enum morse_cmd_tcp_periodic_subcmd tcp_periodic_get_cmd(const char str[])
 {
-    if (strcmp("config", str) == 0) return MORSE_CMD_TCP_PERIODIC_SUBCMD_CONFIG;
-    else if (strcmp("connect", str) == 0) return MORSE_CMD_TCP_PERIODIC_SUBCMD_CONNECT;
-    else if (strcmp("transmit", str) == 0) return MORSE_CMD_TCP_PERIODIC_SUBCMD_TX;
-    else if (strcmp("disconnect", str) == 0) return MORSE_CMD_TCP_PERIODIC_SUBCMD_DISCONNECT;
+    if (strcmp("config", str) == 0)
+    {
+        return MORSE_CMD_TCP_PERIODIC_SUBCMD_CONFIG;
+    }
+    else if (strcmp("connect", str) == 0)
+    {
+        return MORSE_CMD_TCP_PERIODIC_SUBCMD_CONNECT;
+    }
+    else if (strcmp("transmit", str) == 0)
+    {
+        return MORSE_CMD_TCP_PERIODIC_SUBCMD_TX;
+    }
+    else if (strcmp("disconnect", str) == 0)
+    {
+        return MORSE_CMD_TCP_PERIODIC_SUBCMD_DISCONNECT;
+    }
     else
     {
         return -1;
@@ -66,33 +81,69 @@ static enum morse_cmd_tcp_periodic_subcmd tcp_periodic_get_cmd(const char str[])
 
 int tcp_periodic_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Configure and control periodic TCP transmit",
-        args.command = arg_rex1(NULL, NULL, "(config|connect|transmit|disconnect)",
-            "{config|connect|transmit|disconnect}", 0, "Periodic TCP subcommand"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Configure and control periodic TCP transmit",
+                     args.command = arg_rex1(NULL,
+                                             NULL,
+                                             "(config|connect|transmit|disconnect)",
+                                             "{config|connect|transmit|disconnect}",
+                                             0,
+                                             "Periodic TCP subcommand"));
     args.command->hdr.flag |= ARG_STOPPARSE;
 
-    MM_INIT_ARGTABLE(&tcpp_config, "Configure behaviour of periodic TCP transmit",
-        config_args.ip = arg_str0("s", NULL, "<IP of local interface>",
-            "IP address of local interface in dotted decimal notation"),
-        config_args.netmask = arg_str0("n", NULL, "<netmask>",
-            "Netmask in dotted decimal notation"),
-        config_args.gateway = arg_str0("g", NULL, "<gateway>",
-            "Gateway of local interface in dotted decimal notation"),
-        config_args.gateway_mac = arg_rex0("m", "gateway-mac", MAC_CMD_REGEX,
-            "<gateway mac address>", ARG_REX_ICASE, "MAC address of gateway"),
-        config_args.periodicity = arg_rint0("t", NULL, "<transmit periodicity>",
-            0, INT_MAX, "Transmit periodicity of TCP data (secs)"),
+    MM_INIT_ARGTABLE(
+        &tcpp_config,
+        "Configure behaviour of periodic TCP transmit",
+        config_args.ip = arg_str0("s",
+                                  NULL,
+                                  "<IP of local interface>",
+                                  "IP address of local interface in dotted decimal notation"),
+        config_args.netmask =
+            arg_str0("n", NULL, "<netmask>", "Netmask in dotted decimal notation"),
+        config_args.gateway = arg_str0("g",
+                                       NULL,
+                                       "<gateway>",
+                                       "Gateway of local interface in dotted decimal notation"),
+        config_args.gateway_mac = arg_rex0("m",
+                                           "gateway-mac",
+                                           MAC_CMD_REGEX,
+                                           "<gateway mac address>",
+                                           ARG_REX_ICASE,
+                                           "MAC address of gateway"),
+        config_args.periodicity = arg_rint0("t",
+                                            NULL,
+                                            "<transmit periodicity>",
+                                            0,
+                                            INT_MAX,
+                                            "Transmit periodicity of TCP data (secs)"),
         config_args.payload = arg_str0("p", NULL, "<payload>", "Hex string of payload to transmit"),
-        config_args.evt_on_disconnect = arg_rint0("d", "event-on-disconnect", NULL,
-            0, 1, "Chip will generate an event on socket closure/disconnect"));
+        config_args.evt_on_disconnect =
+            arg_rint0("d",
+                      "event-on-disconnect",
+                      NULL,
+                      0,
+                      1,
+                      "Chip will generate an event on socket closure/disconnect"));
 
-    MM_INIT_ARGTABLE(&tcpp_connect, "Connect to a remote tcp socket",
-        connect_args.remote_ip = arg_str1(NULL, NULL, "<remote IP address>",
-            "Remote IP address in dotted decimal notation"),
-        connect_args.remote_port = arg_rint1(NULL, NULL, "<remote port>",
-            0, TCP_PERIODIC_PORT_MAX, "Remote port of TCP socket"),
-        connect_args.remote_mac = arg_rex0("r", "remote-mac", MAC_CMD_REGEX,
-            "<remote mac address>", ARG_REX_ICASE, "MAC address of remote IP address"));
+    MM_INIT_ARGTABLE(
+        &tcpp_connect,
+        "Connect to a remote tcp socket",
+        connect_args.remote_ip = arg_str1(NULL,
+                                          NULL,
+                                          "<remote IP address>",
+                                          "Remote IP address in dotted decimal notation"),
+        connect_args.remote_port = arg_rint1(NULL,
+                                             NULL,
+                                             "<remote port>",
+                                             0,
+                                             TCP_PERIODIC_PORT_MAX,
+                                             "Remote port of TCP socket"),
+        connect_args.remote_mac = arg_rex0("r",
+                                           "remote-mac",
+                                           MAC_CMD_REGEX,
+                                           "<remote mac address>",
+                                           ARG_REX_ICASE,
+                                           "MAC address of remote IP address"));
 
     MM_INIT_ARGTABLE(&tcpp_transmit, "Transmit payload now (resets periodicity timer)");
 
@@ -110,7 +161,7 @@ int tcp_periodic_help(void)
     return 0;
 }
 
-int net_ip_configure(struct morsectrl* mors)
+int net_ip_configure(struct morsectrl *mors)
 {
     int ret = 0;
     struct morsectrl_transport_buff *req_tbuff;
@@ -188,7 +239,9 @@ exit:
     return ret;
 }
 
-int tcp_periodic_configure(struct morsectrl* mors, int argc, char *argv[],
+int tcp_periodic_configure(struct morsectrl *mors,
+                           int argc,
+                           char *argv[],
                            struct morsectrl_transport_buff **req_tbuff)
 {
     int ret;
@@ -198,7 +251,9 @@ int tcp_periodic_configure(struct morsectrl* mors, int argc, char *argv[],
 
     ret = mm_parse_argtable("tcp_periodic config", &tcpp_config, argc, argv);
     if (ret)
+    {
         return ret;
+    }
 
     /* The payload in the config struct is variable in length - it is required for cmd request
      * allocation.
@@ -216,7 +271,9 @@ int tcp_periodic_configure(struct morsectrl* mors, int argc, char *argv[],
 
     *req_tbuff = morsectrl_transport_cmd_alloc(mors->transport, sizeof(*req) + payload_len);
     if (!(*req_tbuff))
+    {
         return -ENOMEM;
+    }
 
     req = TBUFF_TO_REQ((*req_tbuff), struct morse_cmd_req_tcp_periodic);
     memset(req, 0, sizeof(*req));
@@ -254,14 +311,18 @@ int tcp_periodic_configure(struct morsectrl* mors, int argc, char *argv[],
          */
         ret = net_ip_configure(mors);
         if (ret)
+        {
             return ret;
+        }
     }
     req->configure.flags |= htole32(conf_flags);
     req->sub_cmd = htole32(MORSE_CMD_TCP_PERIODIC_SUBCMD_CONFIG);
     return 0;
 }
 
-int tcp_periodic_connect(struct morsectrl* mors, int argc, char *argv[],
+int tcp_periodic_connect(struct morsectrl *mors,
+                         int argc,
+                         char *argv[],
                          struct morsectrl_transport_buff **req_tbuff)
 {
     int ret;
@@ -269,11 +330,15 @@ int tcp_periodic_connect(struct morsectrl* mors, int argc, char *argv[],
 
     ret = mm_parse_argtable("tcp_periodic connect", &tcpp_connect, argc, argv);
     if (ret)
+    {
         return ret;
+    }
 
     *req_tbuff = morsectrl_transport_cmd_alloc(mors->transport, sizeof(*req));
     if (!(*req_tbuff))
+    {
         return -ENOMEM;
+    }
 
     req = TBUFF_TO_REQ((*req_tbuff), struct morse_cmd_req_tcp_periodic);
     memset(req, 0, sizeof(*req));
@@ -298,7 +363,9 @@ int tcp_periodic_connect(struct morsectrl* mors, int argc, char *argv[],
     return 0;
 }
 
-int tcp_periodic_transmit(struct morsectrl* mors, int argc, char *argv[],
+int tcp_periodic_transmit(struct morsectrl *mors,
+                          int argc,
+                          char *argv[],
                           struct morsectrl_transport_buff **req_tbuff)
 {
     int ret;
@@ -306,11 +373,15 @@ int tcp_periodic_transmit(struct morsectrl* mors, int argc, char *argv[],
 
     ret = mm_parse_argtable("tcp_periodic transmit", &tcpp_transmit, argc, argv);
     if (ret)
+    {
         return ret;
+    }
 
     *req_tbuff = morsectrl_transport_cmd_alloc(mors->transport, sizeof(*req));
     if (!(*req_tbuff))
+    {
         return -ENOMEM;
+    }
 
     req = TBUFF_TO_REQ((*req_tbuff), struct morse_cmd_req_tcp_periodic);
     memset(req, 0, sizeof(*req));
@@ -318,7 +389,9 @@ int tcp_periodic_transmit(struct morsectrl* mors, int argc, char *argv[],
     return 0;
 }
 
-int tcp_periodic_disconnect(struct morsectrl* mors, int argc, char *argv[],
+int tcp_periodic_disconnect(struct morsectrl *mors,
+                            int argc,
+                            char *argv[],
                             struct morsectrl_transport_buff **req_tbuff)
 {
     int ret;
@@ -326,11 +399,15 @@ int tcp_periodic_disconnect(struct morsectrl* mors, int argc, char *argv[],
 
     ret = mm_parse_argtable("tcp_periodic disconnect", &tcpp_disconnect, argc, argv);
     if (ret)
+    {
         return ret;
+    }
 
     *req_tbuff = morsectrl_transport_cmd_alloc(mors->transport, sizeof(*req));
     if (!(*req_tbuff))
+    {
         return -ENOMEM;
+    }
 
     req = TBUFF_TO_REQ((*req_tbuff), struct morse_cmd_req_tcp_periodic);
     memset(req, 0, sizeof(*req));

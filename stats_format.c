@@ -8,7 +8,7 @@
 #include "stats_format_json.h"
 #include "stats_format_regular.h"
 
-const struct format_table* stats_format_get_formatter_table(enum format_type format)
+const struct format_table *stats_format_get_formatter_table(enum format_type format)
 {
     switch (format)
     {
@@ -22,7 +22,6 @@ const struct format_table* stats_format_get_formatter_table(enum format_type for
             return stats_format_get_formatter_table_regular(format);
     }
 }
-
 
 void stats_format_start(enum format_type format)
 {
@@ -39,7 +38,6 @@ void stats_format_start(enum format_type format)
     }
 }
 
-
 void stats_format_separate(enum format_type format)
 {
     switch (format)
@@ -55,7 +53,6 @@ void stats_format_separate(enum format_type format)
     }
 }
 
-
 void stats_format_finish(enum format_type format)
 {
     switch (format)
@@ -70,4 +67,3 @@ void stats_format_finish(enum format_type format)
             stats_format_finish_regular(format);
     }
 }
-

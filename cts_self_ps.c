@@ -21,9 +21,14 @@ static struct
 
 int cts_self_ps_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Enable CTS-to-self PS beacon mode",
-        args.enable = arg_rex1(NULL, NULL, MM_ARGTABLE_ENABLE_REGEX, MM_ARGTABLE_ENABLE_DATATYPE, 0,
-            "Enable/disable CTS-to-self PS beacon mode"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Enable CTS-to-self PS beacon mode",
+                     args.enable = arg_rex1(NULL,
+                                            NULL,
+                                            MM_ARGTABLE_ENABLE_REGEX,
+                                            MM_ARGTABLE_ENABLE_DATATYPE,
+                                            0,
+                                            "Enable/disable CTS-to-self PS beacon mode"));
     return 0;
 }
 
@@ -41,12 +46,13 @@ int cts_self_ps(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_cts_self_ps);
     req->enable = enable;
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_CTS_SELF_PS,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_CTS_SELF_PS, req_tbuff, rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);

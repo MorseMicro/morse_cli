@@ -4,12 +4,7 @@
  */
 
 #include <errno.h>
-#include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
-#include <stdint.h>
-#include "portable_endian.h"
-#include "utilities.h"
 
 #include "command.h"
 
@@ -21,6 +16,8 @@ int morsectrl_send_command(struct morsectrl_transport *transport,
     int ret = 0;
     struct request *request;
     struct response *response;
+
+    morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_NONE, 0);
 
     if (!req || !resp)
     {
@@ -36,7 +33,6 @@ int morsectrl_send_command(struct morsectrl_transport *transport,
     response = (struct response *)resp->data;
 
     ret = morsectrl_transport_send(transport, req, resp);
-
     if (ret < 0)
     {
         morsectrl_transport_debug(transport, "Message failed %d\n", ret);
@@ -46,6 +42,21 @@ int morsectrl_send_command(struct morsectrl_transport *transport,
     ret = response->status;
     if (ret)
     {
+        if (message_id >= MORSE_CMD_ID_DRIVER_START && message_id < MORSE_CMD_ID_DRIVER_END)
+        {
+            morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_DRIVER, ret);
+        }
+        /* The nl80211 driver wrapper leaves len unset for errors generated before FW submission. */
+        else if (!strcmp(morsectrl_transport_name(transport), "nl80211") &&
+                 le16toh(response->hdr.len) == 0)
+        {
+            morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_DRIVER, ret);
+        }
+        else
+        {
+            morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_FIRMWARE, ret);
+        }
+
         if (ret != 110)
         {
             morsectrl_transport_debug(transport, "Command failed\n");

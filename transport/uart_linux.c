@@ -89,7 +89,7 @@ struct uart_ctx *uart_init(const struct uart_config *config)
             mctrl_err("Invalid baudrate %d\n", config->baudrate);
             free(ctx);
             return NULL;
-        }
+    }
 
     ret = open(config->dev_name, O_RDWR | O_NOCTTY | O_NDELAY);
     if (ret <= 0)

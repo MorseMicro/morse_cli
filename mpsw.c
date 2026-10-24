@@ -17,7 +17,8 @@
 
 #define NUM_BOUNDS_VALUES 2
 
-static struct {
+static struct
+{
     struct arg_csi *bounds;
     struct arg_int *len;
     struct arg_rex *enable;
@@ -26,13 +27,24 @@ static struct {
 int mpsw_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
     MM_INIT_ARGTABLE(
-        mm_args, "Get (default) or set Minimum Packet Spacing Window parameters",
-        args.bounds = arg_csi0("b", NULL, "<low usecs>,<high usecs>", NUM_BOUNDS_VALUES,
-            "Min required/max allowable packet airtime duration to trigger spacing"),
-        args.len = arg_int0("w", NULL, "<length>",
-            "Length of time to close the TX window between packets"),
-        args.enable = arg_rex0("e", NULL, "(0|1)", "{0|1}", 0,
-            "Enable airtime bounds checking and packet spacing enforcement"));
+        mm_args,
+        "Get (default) or set Minimum Packet Spacing Window parameters",
+        args.bounds =
+            arg_csi0("b",
+                     NULL,
+                     "<low usecs>,<high usecs>",
+                     NUM_BOUNDS_VALUES,
+                     "Min required/max allowable packet airtime duration to trigger spacing"),
+        args.len = arg_int0("w",
+                            NULL,
+                            "<length>",
+                            "Length of time to close the TX window between packets"),
+        args.enable = arg_rex0("e",
+                               NULL,
+                               "(0|1)",
+                               "{0|1}",
+                               0,
+                               "Enable airtime bounds checking and packet spacing enforcement"));
     return 0;
 }
 
@@ -67,8 +79,7 @@ int mpsw(struct morsectrl *mors, int argc, char *argv[])
     req_mpsw = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_mpsw_config);
     rsp_mpsw = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_mpsw_config);
 
-    if (req_mpsw == NULL ||
-        rsp_mpsw == NULL)
+    if (req_mpsw == NULL || rsp_mpsw == NULL)
     {
         goto exit;
     }
@@ -80,13 +91,13 @@ int mpsw(struct morsectrl *mors, int argc, char *argv[])
         airtime_min_us = args.bounds->ival[0][0];
         airtime_max_us = args.bounds->ival[0][1];
 
-        if (((airtime_min_us > airtime_max_us) &&
-             (airtime_max_us != AIRTIME_UNLIMITED)) ||
-             (airtime_min_us == airtime_max_us))
+        if (((airtime_min_us > airtime_max_us) && (airtime_max_us != AIRTIME_UNLIMITED)) ||
+            (airtime_min_us == airtime_max_us))
         {
             mctrl_err(
                 "airtime min (%d) must be less than airtime max (%d), or airtime max must be %d\n",
-                airtime_min_us, airtime_max_us,
+                airtime_min_us,
+                airtime_max_us,
                 AIRTIME_UNLIMITED);
             goto exit;
         }
@@ -108,10 +119,7 @@ int mpsw(struct morsectrl *mors, int argc, char *argv[])
         req_mpsw->config.enable = expression_to_int(args.enable->sval[0]);
     }
 
-    ret = morsectrl_send_command(mors->transport,
-                                 MORSE_CMD_ID_MPSW_CONFIG,
-                                 req_tbuff,
-                                 rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_MPSW_CONFIG, req_tbuff, rsp_tbuff);
 
 exit:
     if (!ret)

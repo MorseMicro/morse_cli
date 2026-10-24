@@ -25,8 +25,9 @@ struct param_entry;
  *
  * @return 0 on success, else specific error code.
  */
-typedef int (*param_process_t)(const struct param_entry* entry,
-    const char* value, struct morse_cmd_req_get_set_generic_param* req);
+typedef int (*param_process_t)(const struct param_entry *entry,
+                               const char *value,
+                               struct morse_cmd_req_get_set_generic_param *req);
 
 /**
  * @brief Callback that formats the response of a get operation, printing to stdout.
@@ -36,10 +37,11 @@ typedef int (*param_process_t)(const struct param_entry* entry,
  *
  * @return 0 on success, else specific error code.
  */
-typedef int (*param_format_t)(const struct param_entry* entry,
-    struct morse_cmd_resp_get_set_generic_param* resp);
+typedef int (*param_format_t)(const struct param_entry *entry,
+                              struct morse_cmd_resp_get_set_generic_param *resp);
 
-struct param_entry {
+struct param_entry
+{
     /** ID of the parameter */
     enum morse_cmd_param_id id;
     /** Name of the parameter (used to match on user CLI input) */
@@ -58,8 +60,9 @@ struct param_entry {
     param_format_t get_fn;
 };
 
-static int param_set_uint32(const struct param_entry* entry, const char* value,
-    struct morse_cmd_req_get_set_generic_param* req)
+static int param_set_uint32(const struct param_entry *entry,
+                            const char *value,
+                            struct morse_cmd_req_get_set_generic_param *req)
 {
     int ret;
     uint32_t val;
@@ -68,7 +71,9 @@ static int param_set_uint32(const struct param_entry* entry, const char* value,
     if (ret)
     {
         mctrl_err("Failed to parse value for '%s' [min:%u, max:%u]\n",
-            entry->name, entry->min_val, entry->max_val);
+                  entry->name,
+                  entry->min_val,
+                  entry->max_val);
         return ret;
     }
 
@@ -76,15 +81,16 @@ static int param_set_uint32(const struct param_entry* entry, const char* value,
     return 0;
 }
 
-static int param_get_uint32(const struct param_entry* entry,
-    struct morse_cmd_resp_get_set_generic_param* resp)
+static int param_get_uint32(const struct param_entry *entry,
+                            struct morse_cmd_resp_get_set_generic_param *resp)
 {
     mctrl_print("%u\n", le32toh(resp->value));
     return 0;
 }
 
-static int param_set_int32(const struct param_entry* entry, const char* value,
-    struct morse_cmd_req_get_set_generic_param* req)
+static int param_set_int32(const struct param_entry *entry,
+                           const char *value,
+                           struct morse_cmd_req_get_set_generic_param *req)
 {
     int ret;
     int32_t val;
@@ -93,7 +99,9 @@ static int param_set_int32(const struct param_entry* entry, const char* value,
     if (ret)
     {
         mctrl_err("Failed to parse value for '%s' [min:%d, max:%d]\n",
-            entry->name, entry->min_val, entry->max_val);
+                  entry->name,
+                  entry->min_val,
+                  entry->max_val);
         return ret;
     }
 
@@ -101,30 +109,33 @@ static int param_set_int32(const struct param_entry* entry, const char* value,
     return 0;
 }
 
-static int param_get_int32(const struct param_entry* entry,
-                           struct morse_cmd_resp_get_set_generic_param* resp)
+static int param_get_int32(const struct param_entry *entry,
+                           struct morse_cmd_resp_get_set_generic_param *resp)
 {
     mctrl_print("%d\n", le32toh(resp->value));
     return 0;
 }
 
-static struct {
+static struct
+{
     struct arg_str *param;
     struct arg_str *value;
 } args;
 
 int get_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Get a chip parameter",
-    args.param = arg_str1(NULL, NULL, "<param>", "Parameter name"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Get a chip parameter",
+                     args.param = arg_str1(NULL, NULL, "<param>", "Parameter name"));
     return 0;
 }
 
 int set_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Set a chip parameter",
-    args.param = arg_str1(NULL, NULL, "<param>", "Parameter name"),
-    args.value = arg_str1(NULL, NULL, "<value>", "Value"));
+    MM_INIT_ARGTABLE(mm_args,
+                     "Set a chip parameter",
+                     args.param = arg_str1(NULL, NULL, "<param>", "Parameter name"),
+                     args.value = arg_str1(NULL, NULL, "<value>", "Value"));
     return 0;
 }
 
@@ -157,7 +168,7 @@ struct param_entry params[] = {
         .name = "wake_action_gpio",
         .help = "Specify GPIO to pulse on reception of a Morse Micro "
                 "wake action frame (-1 to disable).",
-        .min_val = (uint32_t) -1,
+        .min_val = (uint32_t)-1,
         .max_val = INT32_MAX,
         .set_fn = param_set_int32,
         .get_fn = param_get_int32,
@@ -177,7 +188,7 @@ struct param_entry params[] = {
         .name = "connection_monitor_gpio",
         .help = "Specify GPIO that monitors and reflects device's "
                 "802.11 connection status (-1 to disable).",
-        .min_val = (uint32_t) -1,
+        .min_val = (uint32_t)-1,
         .max_val = INT32_MAX,
         .set_fn = param_set_int32,
         .get_fn = param_get_int32,
@@ -187,7 +198,7 @@ struct param_entry params[] = {
         .name = "input_trigger_gpio",
         .help = "Specify GPIO that listens for an input signal to "
                 "wake an external host (-1 to disable).",
-        .min_val = (uint32_t) -1,
+        .min_val = (uint32_t)-1,
         .max_val = INT32_MAX,
         .set_fn = param_set_int32,
         .get_fn = param_get_int32,
@@ -196,7 +207,7 @@ struct param_entry params[] = {
         .id = MORSE_CMD_PARAM_ID_INPUT_TRIGGER_MODE,
         .name = "input_trigger_mode",
         .help = "Specify the active mode (high or low) for the trigger GPIO",
-        .min_val = (uint32_t) -1,
+        .min_val = (uint32_t)-1,
         .max_val = INT32_MAX,
         .set_fn = param_set_int32,
         .get_fn = param_get_int32,
@@ -332,7 +343,7 @@ static int get_line(const char **start, const char *end)
     return MIN(last_space, len);
 }
 
-static void print_param_help(const struct param_entry* param)
+static void print_param_help(const struct param_entry *param)
 {
     const char *prefix = "            ";
     const char *start = param->help;
@@ -353,7 +364,7 @@ int set_help(void)
     mctrl_print("    Available parameters:\n");
     for (unsigned int entry = 0; entry < MORSE_ARRAY_SIZE(params); entry++)
     {
-        const struct param_entry* param = &params[entry];
+        const struct param_entry *param = &params[entry];
 
         if (param->set_fn == NULL)
         {
@@ -371,7 +382,7 @@ int get_help(void)
     mctrl_print("    Available parameters:\n");
     for (unsigned int entry = 0; entry < MORSE_ARRAY_SIZE(params); entry++)
     {
-        const struct param_entry* param = &params[entry];
+        const struct param_entry *param = &params[entry];
 
         if (param->get_fn == NULL)
         {
@@ -384,12 +395,12 @@ int get_help(void)
     return 0;
 }
 
-static const struct param_entry* match_str_to_param(const char *str,
+static const struct param_entry *match_str_to_param(const char *str,
                                                     enum morse_cmd_param_action action)
 {
     for (unsigned int entry = 0; entry < MORSE_ARRAY_SIZE(params); entry++)
     {
-        const struct param_entry* param = &params[entry];
+        const struct param_entry *param = &params[entry];
 
         if (strncmp(str, param->name, strlen(str)) == 0)
         {
@@ -423,7 +434,9 @@ static void param_help(struct morsectrl *mors, enum morse_cmd_param_action actio
 }
 
 static int param_get_set(struct morsectrl *mors,
-    enum morse_cmd_param_action action, int argc, char *argv[])
+                         enum morse_cmd_param_action action,
+                         int argc,
+                         char *argv[])
 {
     int ret = MORSE_ARG_ERR;
     const struct param_entry *param;
@@ -444,7 +457,9 @@ static int param_get_set(struct morsectrl *mors,
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*rsp));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_get_set_generic_param);
     rsp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_get_set_generic_param);
@@ -463,7 +478,9 @@ static int param_get_set(struct morsectrl *mors,
     }
 
     ret = morsectrl_send_command(mors->transport,
-        MORSE_CMD_ID_GET_SET_GENERIC_PARAM, req_tbuff, rsp_tbuff);
+                                 MORSE_CMD_ID_GET_SET_GENERIC_PARAM,
+                                 req_tbuff,
+                                 rsp_tbuff);
 exit:
     if (ret == 0)
     {

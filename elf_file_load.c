@@ -21,10 +21,10 @@
 #include "elf_file_internal.h"
 #include "utilities.h"
 
-#define HOST_FLASH_BASE_MASK        (0xFFFF0000)
-#define HOST_IFLASH_BASE_ADDR       (0x00400000)
-#define HOST_DFLASH_BASE_ADDR       (0x00C00000)
-#define MAX_NUM_SECTION_HEADERS     (100U)
+#define HOST_FLASH_BASE_MASK    (0xFFFF0000)
+#define HOST_IFLASH_BASE_ADDR   (0x00400000)
+#define HOST_DFLASH_BASE_ADDR   (0x00C00000)
+#define MAX_NUM_SECTION_HEADERS (100U)
 
 #define LOAD_BCF_SECTION_TOT    (2) /* board_config section plus regdom section */
 
@@ -35,13 +35,14 @@ static struct
     struct arg_rex *country;
 } args;
 
-
 static void print_ehdr(Elf32_Ehdr *ehdr)
 {
     mctrl_print("Elf32_Ehdr:\n");
     mctrl_print("\te_ident: 0x%02x 0x%02x 0x%02x 0x%02x\n",
-            ehdr->e_ident[EI_MAG0], ehdr->e_ident[EI_MAG1],
-            ehdr->e_ident[EI_MAG2], ehdr->e_ident[EI_MAG3]);
+                ehdr->e_ident[EI_MAG0],
+                ehdr->e_ident[EI_MAG1],
+                ehdr->e_ident[EI_MAG2],
+                ehdr->e_ident[EI_MAG3]);
     /* elf32 and little endian */
     mctrl_print("\te_ident: 0x%02x\n", ehdr->e_ident[EI_DATA]);
     mctrl_print("\te_ident: 0x%02x\n", ehdr->e_ident[EI_CLASS]);
@@ -67,14 +68,17 @@ static void print_phdr(Elf32_Phdr *phdr)
     mctrl_print("\tp_align:  %u\n", phdr->p_align);
 }
 
-int load_elf_blob(FILE *firmware, struct morsectrl_transport *transport,
-    int idx, Elf32_Off offset, Elf32_Word size, Elf32_Addr addr)
+int load_elf_blob(FILE *firmware,
+                  struct morsectrl_transport *transport,
+                  int idx,
+                  Elf32_Off offset,
+                  Elf32_Word size,
+                  Elf32_Addr addr)
 {
     struct morsectrl_transport_buff *write;
     int ret = 0;
 
-    mctrl_print("Loading ELF blob %d size 0x%08x into chip addr 0x%08x\n",
-           idx, size, addr);
+    mctrl_print("Loading ELF blob %d size 0x%08x into chip addr 0x%08x\n", idx, size, addr);
 
     write = morsectrl_transport_raw_write_alloc(transport, size);
     if (!write)
@@ -108,8 +112,10 @@ exit:
  * Only the general (board_config) and regdom section for the
  * specified Regulatory domain ('country') are loaded.
  */
-static int load_bcf_sections(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr *ehdr,
-    const char *country)
+static int load_bcf_sections(struct morsectrl *mors,
+                             FILE *firmware,
+                             Elf32_Ehdr *ehdr,
+                             const char *country)
 {
     struct morsectrl_transport *transport = mors->transport;
     Elf32_Off sh_offset[LOAD_BCF_SECTION_TOT] = { 0 };
@@ -130,7 +136,8 @@ static int load_bcf_sections(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr 
         return -ENOENT;
     }
 
-    if (get_section_header(data, ehdr, &sh_strtab, ehdr->e_shstrndx) != 0) {
+    if (get_section_header(data, ehdr, &sh_strtab, ehdr->e_shstrndx) != 0)
+    {
         mctrl_err("Invalid firmware - missing string table\n");
         ret = -ENXIO;
         goto exit;
@@ -152,12 +159,16 @@ static int load_bcf_sections(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr 
         Elf32_Shdr shdr;
 
         if (get_section_header(data, ehdr, &shdr, ii) != 0)
+        {
             continue;
+        }
 
         if (strcmp(sh_strs + shdr.sh_name, ".board_config") == 0)
         {
             if (mors->debug)
+            {
                 mctrl_print("Found section header %s\n", sh_strs + shdr.sh_name);
+            }
 
             addr = shdr.sh_addr;
             sh_offset[0] = shdr.sh_offset;
@@ -167,7 +178,9 @@ static int load_bcf_sections(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr 
                  (strcmp(sh_strs + shdr.sh_name + strlen(".regdom_"), country) == 0))
         {
             if (mors->debug)
+            {
                 mctrl_print("Found section header %s\n", sh_strs + shdr.sh_name);
+            }
 
             sh_offset[1] = shdr.sh_offset;
             sh_size[1] = shdr.sh_size;
@@ -222,7 +235,8 @@ static int load_blobs(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr *ehdr)
 
     mctrl_print("%d blobs to try to load\n", ehdr->e_phnum);
 
-    phdr = elf_file_load_program_headers(firmware, ehdr->e_phoff, ehdr->e_phentsize *ehdr->e_phnum);
+    phdr =
+        elf_file_load_program_headers(firmware, ehdr->e_phoff, ehdr->e_phentsize * ehdr->e_phnum);
     if (!phdr)
     {
         return -ENXIO;
@@ -231,7 +245,9 @@ static int load_blobs(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr *ehdr)
     for (ii = 0; ii < ehdr->e_phnum; ii++)
     {
         if (mors->debug)
+        {
             print_phdr(&phdr[ii]);
+        }
 
         /* Skip empty or unloadable blobs. Filter out external flash. */
         if ((phdr[ii].p_type != PT_LOAD) ||
@@ -244,8 +260,12 @@ static int load_blobs(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr *ehdr)
             continue;
         }
 
-        ret = load_elf_blob(firmware, transport, ii, phdr[ii].p_offset,
-            align_size(phdr[ii].p_memsz, phdr[ii].p_align), phdr[ii].p_paddr);
+        ret = load_elf_blob(firmware,
+                            transport,
+                            ii,
+                            phdr[ii].p_offset,
+                            align_size(phdr[ii].p_memsz, phdr[ii].p_align),
+                            phdr[ii].p_paddr);
         if (ret < 0)
         {
             free(phdr);
@@ -259,11 +279,13 @@ static int load_blobs(struct morsectrl *mors, FILE *firmware, Elf32_Ehdr *ehdr)
 
 int load_elf_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Read an ELF file and load it onto a chip",
-                     args.file = arg_file1("f", "file", NULL, "filename of the elf file to load"),
-                     args.load_bcf = arg_lit0("b", "bcf", "load a BCF (Board Configuration File)"),
-                     args.country = arg_rex0("c", "country", "([A-Z]{2})", "<country code>", 0,
-                                             "BCF country code"));
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Read an ELF file and load it onto a chip",
+        args.file = arg_file1("f", "file", NULL, "filename of the elf file to load"),
+        args.load_bcf = arg_lit0("b", "bcf", "load a BCF (Board Configuration File)"),
+        args.country =
+            arg_rex0("c", "country", "([A-Z]{2})", "<country code>", 0, "BCF country code"));
     return 0;
 }
 
@@ -287,7 +309,9 @@ int load_elf(struct morsectrl *mors, int argc, char *argv[])
     }
 
     if (mors->debug)
+    {
         print_ehdr(&ehdr);
+    }
 
     if (args.load_bcf->count)
     {

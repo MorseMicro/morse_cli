@@ -11,15 +11,14 @@
 
 #pragma once
 
-
 #include <stdint.h>
 #include <inttypes.h>
 #include <stdbool.h>
 
 #include "transport.h"
 
-#define MM610X_MANIFEST_ADDR            (0x10054d40)
-#define MM810X_MANIFEST_ADDR            (0x00002d40)
+#define MM610X_MANIFEST_ADDR (0x10054d40)
+#define MM81XX_MANIFEST_ADDR (0x00002d40)
 
 /**
  * @brief Transport operations and information data structure
@@ -42,21 +41,19 @@ struct morsectrl_transport_ops
     /** Deinitialise the provided transport. */
     int (*deinit)(struct morsectrl_transport *transport);
     /** Allocate memory for a command. */
-    struct morsectrl_transport_buff *(*write_alloc)(
-        struct morsectrl_transport *transport, size_t size);
+    struct morsectrl_transport_buff *(*write_alloc)(struct morsectrl_transport *transport,
+                                                    size_t size);
     /** Allocate memory for a response. */
-    struct morsectrl_transport_buff *(*read_alloc)(
-        struct morsectrl_transport *transport, size_t size);
+    struct morsectrl_transport_buff *(*read_alloc)(struct morsectrl_transport *transport,
+                                                   size_t size);
     /** Send a command and receive a response. */
     int (*send)(struct morsectrl_transport *transport,
                 struct morsectrl_transport_buff *cmd,
                 struct morsectrl_transport_buff *resp);
     /** Read a 32bit register. */
-    int (*reg_read)(struct morsectrl_transport *transport,
-                    uint32_t addr, uint32_t *value);
+    int (*reg_read)(struct morsectrl_transport *transport, uint32_t addr, uint32_t *value);
     /** Write a 32bit register. */
-    int (*reg_write)(struct morsectrl_transport *transport,
-                     uint32_t addr, uint32_t value);
+    int (*reg_write)(struct morsectrl_transport *transport, uint32_t addr, uint32_t value);
     /** Read a word aligned memory block. */
     int (*mem_read)(struct morsectrl_transport *transport,
                     struct morsectrl_transport_buff *read,
@@ -87,9 +84,14 @@ struct morsectrl_transport_ops
     const char *(*get_ifname)(struct morsectrl_transport *transport);
     /** Send connect command to the chip, implemented only on NL80211. */
     int (*connect)(struct morsectrl_transport *transport,
-                   const char *ssid, size_t ssid_len,
-                   const char *pwd, size_t pwd_len,
-                   bool secure);
+                   const char *ssid,
+                   size_t ssid_len,
+                   const char *pwd,
+                   size_t pwd_len,
+                   bool secure,
+                   bool wait);
+    /** Send disconnect command to the chip, implemented only on NL80211. */
+    int (*disconnect)(struct morsectrl_transport *transport);
 };
 
 /**
@@ -105,7 +107,6 @@ struct morsectrl_transport
     bool debug;
 };
 
-
-#define REGISTER_TRANSPORT(_ops) \
-    const struct morsectrl_transport_ops * const \
-    __attribute__((section("transport_ops_table"))) transport_##_ops = &(_ops)
+#define REGISTER_TRANSPORT(_ops)                \
+    const struct morsectrl_transport_ops *const \
+        __attribute__((section("transport_ops_table"))) transport_##_ops = &(_ops)

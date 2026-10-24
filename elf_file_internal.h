@@ -17,8 +17,8 @@
 int get_file_header(const uint8_t *data, Elf32_Ehdr *ehdr);
 
 /*
-* Get the ii-th section header and fill in the details in shdr
-*/
+ * Get the ii-th section header and fill in the details in shdr
+ */
 int get_section_header(const uint8_t *data, const Elf32_Ehdr *ehdr, Elf32_Shdr *shdr, int ii);
 
 /**

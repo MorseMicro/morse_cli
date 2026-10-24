@@ -15,8 +15,8 @@
 #include "utilities.h"
 
 /* Limits on duty cycle, expressed in  percent */
-#define DUTY_CYCLE_MIN      0.01
-#define DUTY_CYCLE_MAX      100.0
+#define DUTY_CYCLE_MIN 0.01
+#define DUTY_CYCLE_MAX 100.0
 
 enum duty_cycle_cmd
 {
@@ -25,7 +25,8 @@ enum duty_cycle_cmd
     DUTY_CYCLE_CMD_AIRTIME
 };
 
-static struct {
+static struct
+{
     struct arg_rex *enable;
     struct arg_dbl *value;
     struct arg_int *mode;
@@ -34,14 +35,23 @@ static struct {
 
 int duty_cycle_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Query (default) or configure duty cycle mode",
-        args.enable = arg_rex0(NULL, NULL, "(enable|disable|airtime)", "{enable|disable|airtime}",
-        0, "Set duty cycle mode"),
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Query (default) or configure duty cycle mode",
+        args.enable = arg_rex0(NULL,
+                               NULL,
+                               "(enable|disable|airtime)",
+                               "{enable|disable|airtime}",
+                               0,
+                               "Set duty cycle mode"),
         arg_rem(NULL, "enable: Enable duty cycle mode"),
         arg_rem(NULL, "disable: Disable duty cycle mode"),
         arg_rem(NULL, "airtime: Return remaining airtime (usecs), in burst mode only"),
-        args.value = arg_dbl0(NULL, NULL, "<value>",
-            "Set duty cycle in % (" STR(DUTY_CYCLE_MIN) "-" STR(DUTY_CYCLE_MAX) ")"),
+        args.value =
+            arg_dbl0(NULL,
+                     NULL,
+                     "<value>",
+                     "Set duty cycle in % (" STR(DUTY_CYCLE_MIN) "-" STR(DUTY_CYCLE_MAX) ")"),
         args.mode = arg_rint0("m", NULL, "<mode>", 0, 1, "Mode of operation. 0: spread, 1: burst"),
         arg_rem(NULL, "Default mode: spread"),
         args.omit_cr = arg_lit0("o", NULL, "Omit control responses from the duty cycle budget"));
@@ -51,13 +61,19 @@ int duty_cycle_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 static int duty_cycle_parse_cmd(const char *str)
 {
     if (strcmp("enable", str) == 0)
+    {
         return DUTY_CYCLE_CMD_ENABLE;
+    }
 
     if (strcmp("disable", str) == 0)
+    {
         return DUTY_CYCLE_CMD_DISABLE;
+    }
 
     if (strcmp("airtime", str) == 0)
+    {
         return DUTY_CYCLE_CMD_AIRTIME;
+    }
 
     return -1;
 }
@@ -73,13 +89,15 @@ static int get_duty_cycle(struct morsectrl *mors, bool burst_airtime_only)
         morsectrl_transport_resp_alloc(mors->transport, sizeof(*resp));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_duty_cycle);
     resp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_get_duty_cycle);
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_DUTY_CYCLE,
-                                     req_tbuff, rsp_tbuff);
+    ret =
+        morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_DUTY_CYCLE, req_tbuff, rsp_tbuff);
 
     if (ret < 0)
     {
@@ -103,16 +121,16 @@ static int get_duty_cycle(struct morsectrl *mors, bool burst_airtime_only)
     }
 
     mctrl_print("Mode: %s\n",
-            (resp->config_ext.set.mode == MORSE_CMD_DUTY_CYCLE_MODE_BURST) ? "burst" : "spread");
+                (resp->config_ext.set.mode == MORSE_CMD_DUTY_CYCLE_MODE_BURST) ? "burst" :
+                                                                                 "spread");
     mctrl_print("Configured duty cycle: %.2f%%\n", (float)(le32toh(resp->config.duty_cycle)) / 100);
     mctrl_print("Control responses omitted from duty cycle calculation: %d\n",
-            resp->config.omit_control_responses);
+                resp->config.omit_control_responses);
 
     if (resp->config_ext.set.mode == MORSE_CMD_DUTY_CYCLE_MODE_BURST)
     {
         mctrl_print("Airtime remaining (us): %u\n", resp->config_ext.airtime_remaining_us);
-        mctrl_print("Burst window duration (us): %u\n",
-                resp->config_ext.burst_window_duration_us);
+        mctrl_print("Burst window duration (us): %u\n", resp->config_ext.burst_window_duration_us);
     }
 
 exit:
@@ -121,7 +139,8 @@ exit:
     return ret;
 }
 
-static int set_duty_cycle(struct morsectrl *mors, struct morse_cmd_duty_cycle_configuration *cfg,
+static int set_duty_cycle(struct morsectrl *mors,
+                          struct morse_cmd_duty_cycle_configuration *cfg,
                           struct morse_cmd_duty_cycle_set_configuration_ext *cfg_ext,
                           uint8_t set_cfgs)
 {
@@ -129,11 +148,12 @@ static int set_duty_cycle(struct morsectrl *mors, struct morse_cmd_duty_cycle_co
     struct morse_cmd_req_set_duty_cycle *req;
     struct morsectrl_transport_buff *req_tbuff =
         morsectrl_transport_cmd_alloc(mors->transport, sizeof(*req));
-    struct morsectrl_transport_buff *rsp_tbuff =
-        morsectrl_transport_resp_alloc(mors->transport, 0);
+    struct morsectrl_transport_buff *rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit_set;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_duty_cycle);
 
@@ -156,13 +176,17 @@ static int set_duty_cycle(struct morsectrl *mors, struct morse_cmd_duty_cycle_co
     /* Send duty cycle command directly to the firmware if driver commands are not supported. */
     if (morsectrl_transport_has_driver(mors->transport))
     {
-        ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_DRIVER_SET_DUTY_CYCLE,
-                                     req_tbuff, rsp_tbuff);
+        ret = morsectrl_send_command(mors->transport,
+                                     MORSE_CMD_ID_DRIVER_SET_DUTY_CYCLE,
+                                     req_tbuff,
+                                     rsp_tbuff);
     }
     else
     {
-        ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_DUTY_CYCLE,
-                                     req_tbuff, rsp_tbuff);
+        ret = morsectrl_send_command(mors->transport,
+                                     MORSE_CMD_ID_SET_DUTY_CYCLE,
+                                     req_tbuff,
+                                     rsp_tbuff);
     }
 
 exit_set:
@@ -209,7 +233,9 @@ int duty_cycle(struct morsectrl *mors, int argc, char *argv[])
         if ((duty_cycle < (float)DUTY_CYCLE_MIN) || (duty_cycle > (float)DUTY_CYCLE_MAX))
         {
             mctrl_err("Invalid duty cycle %f (%.2f-%.2f).\n",
-                    duty_cycle, DUTY_CYCLE_MIN, DUTY_CYCLE_MAX);
+                      duty_cycle,
+                      DUTY_CYCLE_MIN,
+                      DUTY_CYCLE_MAX);
             return -1;
         }
 

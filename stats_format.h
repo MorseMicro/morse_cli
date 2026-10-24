@@ -14,74 +14,77 @@
 /**
  * Bit field definitions for mac_state statistic
  **/
-#define ENCODE_MAC_STATE_RX_STATE           (0x000000000000000F)
-#define ENCODE_MAC_STATE_TX_STATE           (0x00000000000000F0)
-#define ENCODE_MAC_STATE_CHANNEL_CONFIG     (0x0000000000000F00)
-#define ENCODE_MAC_STATE_MGD_CALIB_STATE    (0x0000000000007000)
-#define ENCODE_MAC_STATE_STA_PS_STATE       (0x0000000000038000)
-#define ENCODE_MAC_STATE_TX_BLOCKED         (0x0000000000080000)
-#define ENCODE_MAC_STATE_WAITING_MED_SYNC   (0x0000000000100000)
-#define ENCODE_MAC_STATE_PS_EN              (0x0000000000200000)
-#define ENCODE_MAC_STATE_DYN_PS_OFFLOAD_EN  (0x0000000000400000)
-#define ENCODE_MAC_STATE_WAITING_ON_DYN_PS  (0x0000000000800000)
-#define ENCODE_MAC_STATE_N_PKTS_IN_QUEUES   (0x00000000FF000000)
+#define ENCODE_MAC_STATE_RX_STATE          (0x000000000000000F)
+#define ENCODE_MAC_STATE_TX_STATE          (0x00000000000000F0)
+#define ENCODE_MAC_STATE_CHANNEL_CONFIG    (0x0000000000000F00)
+#define ENCODE_MAC_STATE_MGD_CALIB_STATE   (0x0000000000007000)
+#define ENCODE_MAC_STATE_STA_PS_STATE      (0x0000000000038000)
+#define ENCODE_MAC_STATE_TX_BLOCKED        (0x0000000000080000)
+#define ENCODE_MAC_STATE_WAITING_MED_SYNC  (0x0000000000100000)
+#define ENCODE_MAC_STATE_PS_EN             (0x0000000000200000)
+#define ENCODE_MAC_STATE_DYN_PS_OFFLOAD_EN (0x0000000000400000)
+#define ENCODE_MAC_STATE_WAITING_ON_DYN_PS (0x0000000000800000)
+#define ENCODE_MAC_STATE_N_PKTS_IN_QUEUES  (0x00000000FF000000)
 
 /* The maximum number of bits in the NDP bitmap */
-#define DOT11AH_NDP_MAX_BITMAP_BIT          (16)
+#define DOT11AH_NDP_MAX_BITMAP_BIT (16)
 
-#define LABEL_LEN   48
-#define INDENT_LEN  4
+#define LABEL_LEN                  48
+#define INDENT_LEN                 4
 
 /**
  * A counter of the number of times an MPDU is received successfully for each position in the AMPDU
  **/
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     __le32 bitmap[DOT11AH_NDP_MAX_BITMAP_BIT];
 } ampdu_bitmap_t;
 
 /**
  * A counter of the number of aggregates
  */
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     /* This count starts at zero and goes to 16, so it's 17 elements */
     __le32 count[17];
 } ampdu_count_t;
 
 #define MAC_MAX_RETRY_COUNT 10
- /* Account for 0 retry, for more than
-  * MAC_MAX_RETRY_COUNT, and fail */
+/* Account for 0 retry, for more than
+ * MAC_MAX_RETRY_COUNT, and fail */
 #define APP_STATS_COUNT (MAC_MAX_RETRY_COUNT + 3)
 
-struct __attribute__((packed)) retry_stats {
+struct __attribute__((packed)) retry_stats
+{
     __le64 start, stop;
     __le64 sum[APP_STATS_COUNT];
     __le32 count[APP_STATS_COUNT];
 };
 
-
 #define NUM_PAGESETS 2
-struct __attribute__((packed)) pageset_stats {
+
+struct __attribute__((packed)) pageset_stats
+{
     __le32 pages_allocated[NUM_PAGESETS];
     __le32 pages_to_allocate[NUM_PAGESETS];
 };
 
-
-
 /** TX OP statistics, Note: Changes made to this struct must be reflected in statistics.py parser */
-struct __attribute__((packed)) txop_statistics {
-    __le64    duration;
-    __le32    count;
-    __le32    pkts;
-    __le32    max_pkts_in_txop;
-    __le32    lost_beacons;
-    uint8_t     beacon_lost;
+struct __attribute__((packed)) txop_statistics
+{
+    __le64 duration;
+    __le32 count;
+    __le32 pkts;
+    __le32 max_pkts_in_txop;
+    __le32 lost_beacons;
+    uint8_t beacon_lost;
 };
-
 
 /**
  * RAW (Restricted Access Window) statistics
  */
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     /** Currently only supporting up to 8 assignments */
     __le32 assignments[8];
     /** A counter of assignments that get truncated due to the next tbtt */
@@ -100,7 +103,8 @@ typedef struct __attribute__((packed)) {
     __le32 frame_crosses_slot_delayed;
 } raw_stats_t;
 
-typedef struct {
+typedef struct
+{
     /** A quiet calibration was granted */
     __le32 quiet_calibration_granted;
     /** A non-quiet calibration was granted */
@@ -128,7 +132,8 @@ typedef struct
 } duty_cycle_stats_t;
 
 /** Histogram of how long each packet spent being handled inside the umac code. */
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     __le32 buckets[9];
 } umac_latency_histogram_t;
 
@@ -139,13 +144,15 @@ struct __attribute__((packed)) stats_response
 };
 
 /** Array of signed 16-bit integers with count. */
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     __le16 count;
     __le16 array[];
 } s16_array_t;
 
 /** Array of unsigned 16-bit integers with count. */
-typedef struct __attribute__((packed)) {
+typedef struct __attribute__((packed))
+{
     __le16 count;
     __le16 array[];
 } u16_array_t;
@@ -159,10 +166,10 @@ enum format_type
     /* Add additional formats here  */
 };
 
-
 typedef bool (*format_func_t)(const char *key, const uint8_t *buf, uint32_t len);
 
-struct format_table {
+struct format_table
+{
     format_func_t format_func[MORSE_STATS_FMT_LAST + 1];
 };
 
@@ -176,8 +183,7 @@ void stats_format_separate(enum format_type format);
 void stats_format_finish(enum format_type format);
 
 /** Get item format function table  */
-const struct format_table* stats_format_get_formatter_table(enum format_type format);
-
+const struct format_table *stats_format_get_formatter_table(enum format_type format);
 
 void hexdump(const uint8_t *buf, uint32_t len);
 

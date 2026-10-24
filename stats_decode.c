@@ -13,7 +13,6 @@
 #include "stats_decode.h"
 #include "elf_file.h"
 
-
 int load_offchip_statistics_definitions(struct morsectrl *mors, const char *filename)
 {
     FILE *infile;
@@ -51,7 +50,6 @@ int load_offchip_statistics_definitions(struct morsectrl *mors, const char *file
     return 0;
 }
 
-
 void free_offchip_statistics_definitions(struct morsectrl *mors)
 {
     if (mors->stats != NULL)
@@ -74,7 +72,9 @@ int stats_filter_init(const char *filter_string)
      * not considered as valid regex.
      */
     if (filter_string[0] == '\0')
-    filter_string = "\\(\\)";
+    {
+        filter_string = "\\(\\)";
+    }
 #endif
 
     filter_re = malloc(sizeof(*filter_re));
@@ -150,7 +150,8 @@ const char *stats_filter_help(void)
 #endif
 
 int load_offchip_statistics_data(const char *statsdump_filename,
-                        uint8_t **statsbin_buffer, size_t *statsbin_length)
+                                 uint8_t **statsbin_buffer,
+                                 size_t *statsbin_length)
 {
     int ret = 0;
     uint8_t *statsfile_buf = NULL;
@@ -243,14 +244,15 @@ int load_offchip_statistics_data(const char *statsdump_filename,
 
             hexchars[1] = statsfile_buf[statsfile_chars_read];
 #ifdef STATS_LOAD_DISCARD_DEBUG
-        mctrl_print("hexchars[1] value %d\n", hexchars[1]);
+            mctrl_print("hexchars[1] value %d\n", hexchars[1]);
 #endif
             statsfile_chars_read++;
 
             if (hexchars[1] == '#')
             {
                 mctrl_print("Unexpected comment after half a hex byte: '%c%c'\n",
-                    hexchars[0], hexchars[1]);
+                            hexchars[0],
+                            hexchars[1]);
                 ret = -1;
                 break;
             }
@@ -265,7 +267,8 @@ int load_offchip_statistics_data(const char *statsdump_filename,
             if (!isxdigit(hexchars[1]))
             {
                 mctrl_print("Unexpected character after half a hex byte: '%c%c'\n",
-                    hexchars[0], hexchars[1]);
+                            hexchars[0],
+                            hexchars[1]);
                 ret = -1;
                 break;
             }
@@ -299,29 +302,34 @@ int load_offchip_statistics_data(const char *statsdump_filename,
     return ret;
 }
 
-
-int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
-                 const uint8_t *stats, size_t stats_len)
+int statistics_data_decode(struct morsectrl *mors,
+                           enum format_type format_val,
+                           const uint8_t *stats,
+                           size_t stats_len)
 {
     const uint8_t *buf = stats;
-    int resp_sz = (int) stats_len;
+    int resp_sz = (int)stats_len;
     const struct format_table *table;
     int result = 0;
 
     table = stats_format_get_formatter_table(format_val);
 
-    while (resp_sz > STATS_TLV_OVERHEAD )
+    while (resp_sz > STATS_TLV_OVERHEAD)
     {
-        stats_tlv_tag_t tag =  *((stats_tlv_tag_t *)buf);
+        stats_tlv_tag_t tag = *((stats_tlv_tag_t *)buf);
         buf += sizeof(stats_tlv_tag_t);
 
-        stats_tlv_len_t len =  le16toh(*((__force __le16 *)buf));
+        stats_tlv_len_t len = le16toh(*((__force __le16 *)buf));
         buf += sizeof(stats_tlv_len_t);
 
         if ((len > resp_sz) || (len == 0))
         {
             mctrl_err("error: malformed TLV (tag %d/0x%x, len %u/0x%x, size %u)\n",
-                    tag, tag, len, len, resp_sz);
+                      tag,
+                      tag,
+                      len,
+                      len,
+                      resp_sz);
             result += 1;
             break;
         }
@@ -331,7 +339,7 @@ int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
         {
             uint32_t morse_stat_fmt = le32toh((__force __le32)tag_definition->format);
             if ((morse_stat_fmt == MORSE_STATS_FMT_DEC) &&
-                    !strncmp(tag_definition->type_str, "uint", 4))
+                !strncmp(tag_definition->type_str, "uint", 4))
             {
                 morse_stat_fmt = MORSE_STATS_FMT_U_DEC;
             }
@@ -344,8 +352,9 @@ int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
                 {
                     morse_stat_fmt = MORSE_STATS_FMT_LAST;
                 }
-                if (!table->format_func[morse_stat_fmt]((const char *) tag_definition->key,
-                                                            (const uint8_t *)buf, len))
+                if (!table->format_func[morse_stat_fmt]((const char *)tag_definition->key,
+                                                        (const uint8_t *)buf,
+                                                        len))
                 {
                     result += 1;
                 }
@@ -355,11 +364,11 @@ int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
         {
 #define UNKNOWN_KEY_FOR_TAG_STR_LEN 26
             char unknown_key_str[UNKNOWN_KEY_FOR_TAG_STR_LEN];
-            if (snprintf(unknown_key_str, sizeof(unknown_key_str), "UNKNOWN KEY for tag %d", tag)
-                         >= sizeof(unknown_key_str))
+            if (snprintf(unknown_key_str, sizeof(unknown_key_str), "UNKNOWN KEY for tag %d", tag) >=
+                sizeof(unknown_key_str))
             {
                 /* Programming error, bail out */
-                mctrl_err("'%.*s' is truncated!\n", (int) sizeof(unknown_key_str), unknown_key_str);
+                mctrl_err("'%.*s' is truncated!\n", (int)sizeof(unknown_key_str), unknown_key_str);
                 result += 1;
                 break;
             }
@@ -375,8 +384,9 @@ int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
 
             /* ... but continue with output in valid format */
             stats_format_separate(format_val);
-            (void) table->format_func[MORSE_STATS_FMT_LAST](unknown_key_str,
-                                                     (const uint8_t *)buf, len);
+            (void)table->format_func[MORSE_STATS_FMT_LAST](unknown_key_str,
+                                                           (const uint8_t *)buf,
+                                                           len);
         }
         buf += len;
 
@@ -385,7 +395,6 @@ int statistics_data_decode(struct morsectrl *mors, enum format_type format_val,
 
     return result;
 }
-
 
 void statistics_types_dump(struct morsectrl *mors)
 {
@@ -399,5 +408,3 @@ void statistics_types_dump(struct morsectrl *mors)
         mctrl_print("Key: %s\n\n", mors->stats[ii].key);
     }
 }
-
-

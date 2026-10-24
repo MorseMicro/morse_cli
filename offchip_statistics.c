@@ -8,11 +8,10 @@
 #include <string.h>
 #include "offchip_statistics.h"
 
-
 /*
-* Get the offchip data for this tag,
-* or NULL if none can be found.
-*/
+ * Get the offchip data for this tag,
+ * or NULL if none can be found.
+ */
 struct statistics_offchip_data *get_stats_offchip(const struct morsectrl *mors, stats_tlv_tag_t tag)
 {
     struct statistics_offchip_data *res = NULL;
@@ -26,7 +25,6 @@ struct statistics_offchip_data *get_stats_offchip(const struct morsectrl *mors, 
     }
     return res;
 }
-
 
 bool get_signed_value_as_int64(const uint8_t *buf, uint32_t size, int64_t *value)
 {
@@ -58,7 +56,7 @@ bool get_signed_value_as_int64(const uint8_t *buf, uint32_t size, int64_t *value
         {
             __le64 x;
             memcpy(&x, buf, size);
-            n = (int64_t) le64toh(x);
+            n = (int64_t)le64toh(x);
             break;
         }
         default:
@@ -83,21 +81,21 @@ bool get_unsigned_value_as_uint64(const uint8_t *buf, uint32_t size, uint64_t *v
         {
             __le16 x;
             memcpy(&x, buf, size);
-            n = (uint64_t) le16toh(x);
+            n = (uint64_t)le16toh(x);
             break;
         }
         case 4:
         {
             __le32 x;
             memcpy(&x, buf, size);
-            n = (uint64_t) le32toh(x);
+            n = (uint64_t)le32toh(x);
             break;
         }
         case 8:
         {
             __le64 x;
             memcpy(&x, buf, size);
-            n = (uint64_t) le64toh(x);
+            n = (uint64_t)le64toh(x);
             break;
         }
         default:

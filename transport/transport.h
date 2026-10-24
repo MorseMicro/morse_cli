@@ -6,38 +6,37 @@
 #ifndef TRANSPORT_TRANSPORT_H_
 #define TRANSPORT_TRANSPORT_H_ 1
 
-
 #include <stdint.h>
 #include <inttypes.h>
 #include <stdbool.h>
 
-
 enum moresctrl_transport_errnum
 {
-    ETRANSSUCC          = 0,
-    ETRANSERR           = 2,
-    ETRANSNL80211ERR    = 3,
-    ETRANSFTDISPIERR    = 4,
-    ETRANSNOTSUP        = 5,
+    ETRANSSUCC = 0,
+    ETRANSERR = 2,
+    ETRANSNL80211ERR = 3,
+    ETRANSFTDISPIERR = 4,
+    ETRANSNOTSUP = 5,
     /* The following codes correspond to the errno equivalents. */
-    ETRANSNOMEM         = 12,
-    ETRANSNODEV         = 19,
+    ETRANSNOMEM = 12,
+    ETRANSNODEV = 19,
 };
 
 /* Helper macros :) */
 #define TBUFF_TO_REQ(req_tbuf, cmdtype) ((cmdtype *)((struct request *)req_tbuf->data)->data)
 #define TBUFF_TO_RSP(rsp_tbuf, cmdtype) ((cmdtype *)((struct response *)rsp_tbuf->data)->data)
 
-#define MAX_SERIAL_NUMBER_LEN (16)
+#define MAX_SERIAL_NUMBER_LEN           (16)
 
-#define CHIP_ID_ADDR_MM610X     (0x10054d20)
-#define CHIP_ID_ADDR_MM810X     (0x00002d20)
-#define CHIP_ID_MASK            (0x000000FF)
+#define CHIP_ID_ADDR_MM610X             (0x10054d20)
+#define CHIP_ID_ADDR_MM81XX             (0x00002d20)
+#define CHIP_ID_MASK                    (0x000000FF)
 
-enum morse_chip_id {
+enum morse_chip_id
+{
     CHIP_ID_ERROR = 0,
     CHIP_ID_MM610X = 6,
-    CHIP_ID_MM810X = 9
+    CHIP_ID_MM81XX = 9
 };
 
 struct morsectrl_transport;
@@ -66,7 +65,7 @@ struct morsectrl_transport_buff
  *
  * @returns the regular expression string, allocated using malloc. It is the responsibility
  *          of the caller to free it. @c NULL if no transports supported or error.
-*/
+ */
 char *morsectrl_transport_get_regex(void);
 
 /**
@@ -79,7 +78,7 @@ void morsectrl_transport_list_available(void);
  *
  * @returns @c true if one or more of the available transports support driver commands;
  *          @c false if none of the transports support driver commands.
-*/
+ */
 bool morsectrl_transport_driver_commands_supported(void);
 
 /**
@@ -132,7 +131,8 @@ int morsectrl_transport_deinit(struct morsectrl_transport *transport);
  * @return          the allocated @ref morsectrl_transport_buff or NULL on failure.
  */
 struct morsectrl_transport_buff *morsectrl_transport_cmd_alloc(
-    struct morsectrl_transport *transport, size_t size);
+    struct morsectrl_transport *transport,
+    size_t size);
 
 /**
  * @brief Allocates memory for a response to send using the provided transport.
@@ -142,7 +142,8 @@ struct morsectrl_transport_buff *morsectrl_transport_cmd_alloc(
  * @return          the allocated @ref morsectrl_transport_buff or NULL on failure.
  */
 struct morsectrl_transport_buff *morsectrl_transport_resp_alloc(
-    struct morsectrl_transport *transport, size_t size);
+    struct morsectrl_transport *transport,
+    size_t size);
 
 /**
  * @brief Allocates memory for writing raw data using the provided transport.
@@ -152,7 +153,8 @@ struct morsectrl_transport_buff *morsectrl_transport_resp_alloc(
  * @return          the allocated @ref morsectrl_transport_buff or NULL on failure.
  */
 struct morsectrl_transport_buff *morsectrl_transport_raw_write_alloc(
-    struct morsectrl_transport *transport, size_t size);
+    struct morsectrl_transport *transport,
+    size_t size);
 
 /**
  * @brief Allocates memory for reading raw data using the provided transport.
@@ -162,7 +164,8 @@ struct morsectrl_transport_buff *morsectrl_transport_raw_write_alloc(
  * @return          the allocated @ref morsectrl_transport_buff or NULL on failure.
  */
 struct morsectrl_transport_buff *morsectrl_transport_raw_read_alloc(
-    struct morsectrl_transport *transport, size_t size);
+    struct morsectrl_transport *transport,
+    size_t size);
 
 /**
  * @brief Frees memory for a @ref morsectrl_transport_buff.
@@ -173,10 +176,12 @@ struct morsectrl_transport_buff *morsectrl_transport_raw_read_alloc(
 int morsectrl_transport_buff_free(struct morsectrl_transport_buff *buff);
 
 int morsectrl_transport_reg_read(struct morsectrl_transport *transport,
-                                 uint32_t addr, uint32_t *value);
+                                 uint32_t addr,
+                                 uint32_t *value);
 
 int morsectrl_transport_reg_write(struct morsectrl_transport *transport,
-                                  uint32_t addr, uint32_t value);
+                                  uint32_t addr,
+                                  uint32_t value);
 
 int morsectrl_transport_mem_read(struct morsectrl_transport *transport,
                                  struct morsectrl_transport_buff *read,
@@ -270,12 +275,24 @@ const char *morsectrl_transport_get_ifname(struct morsectrl_transport *transport
  * @param pwd       Password, NULL if connecting to open network.
  * @param pwd_len   Length of the password.
  * @param secure    Connect using secure method (SAE/OWE).
+ * @param wait      Wait until the connection is established.
  * @return          0 on success otherwise relevant error.
  */
 int morsectrl_transport_connect(struct morsectrl_transport *transport,
-                                const char *ssid, size_t ssid_len,
-                                const char *pwd, size_t pwd_len,
-                                bool secure);
+                                const char *ssid,
+                                size_t ssid_len,
+                                const char *pwd,
+                                size_t pwd_len,
+                                bool secure,
+                                bool wait);
+
+/**
+ * @brief Send NL80211_CMD_DISCONNECT to the Linux driver.
+ *
+ * @param transport The transport structure.
+ * @return          0 on success otherwise relevant error.
+ */
+int morsectrl_transport_disconnect(struct morsectrl_transport *transport);
 
 /**
  * @brief Set the length of the data actually used in a command

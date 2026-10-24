@@ -25,11 +25,17 @@ static struct
 
 int vendor_ie_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Manipulate vendor information elements",
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Manipulate vendor information elements",
         args.add = arg_str0("a", "add", "<bytes>", "Add a vendor element (hex string)"),
         args.clear = arg_lit0("c", "clear", "Clear previously added vendor elements"),
-        args.oui = arg_rex0("o", "oui", "[a-z0-9]{6}", "<OUI>", ARG_REX_ICASE,
-            "Add an OUI to the vendor IE whitelist (hex string)"),
+        args.oui = arg_rex0("o",
+                            "oui",
+                            "[a-z0-9]{6}",
+                            "<OUI>",
+                            ARG_REX_ICASE,
+                            "Add an OUI to the vendor IE whitelist (hex string)"),
         args.reset_oui_whitelist = arg_lit0("r", NULL, "Reset configured OUI whitelist"),
         args.beacons = arg_lit0("b", "beacon", "Apply to beacons"),
         args.probes = arg_lit0("p", "probe", "Apply to probe requests/responses"),
@@ -76,8 +82,7 @@ int vendor_ie(struct morsectrl *mors, int argc, char *argv[])
     req_vie = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_vendor_ie_config);
     rsp_vie = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_vendor_ie_config);
 
-    if (req_vie == NULL ||
-        rsp_vie == NULL)
+    if (req_vie == NULL || rsp_vie == NULL)
     {
         ret = -1;
         goto exit;
@@ -89,14 +94,14 @@ int vendor_ie(struct morsectrl *mors, int argc, char *argv[])
 
     if (args.probes->count)
     {
-        mgmt_type_mask |= (MORSE_CMD_VENDOR_IE_TYPE_FLAG_PROBE_REQ |
-                                    MORSE_CMD_VENDOR_IE_TYPE_FLAG_PROBE_RESP);
+        mgmt_type_mask |=
+            (MORSE_CMD_VENDOR_IE_TYPE_FLAG_PROBE_REQ | MORSE_CMD_VENDOR_IE_TYPE_FLAG_PROBE_RESP);
     }
 
     if (args.assoc->count)
     {
-        mgmt_type_mask |= (MORSE_CMD_VENDOR_IE_TYPE_FLAG_ASSOC_REQ |
-                                    MORSE_CMD_VENDOR_IE_TYPE_FLAG_ASSOC_RESP);
+        mgmt_type_mask |=
+            (MORSE_CMD_VENDOR_IE_TYPE_FLAG_ASSOC_REQ | MORSE_CMD_VENDOR_IE_TYPE_FLAG_ASSOC_RESP);
     }
 
     if (args.beacons->count)
@@ -154,7 +159,7 @@ int vendor_ie(struct morsectrl *mors, int argc, char *argv[])
     req_vie->mgmt_type_mask = htole16(mgmt_type_mask);
     /* set the length used in command */
     morsectrl_transport_set_cmd_data_length(req_tbuff,
-                                length + sizeof(*req_vie) - sizeof(req_vie->data));
+                                            length + sizeof(*req_vie) - sizeof(req_vie->data));
 
     if (mgmt_type_mask == 0)
     {

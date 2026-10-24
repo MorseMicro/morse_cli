@@ -22,7 +22,9 @@ int otp_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 #define OTP_ARGTABLE_DESC "Read OTP bank"
 #define OTP_BANK_NUM_DESC "Bank number to read from"
 
-    MM_INIT_ARGTABLE(mm_args, OTP_ARGTABLE_DESC,
+    MM_INIT_ARGTABLE(
+        mm_args,
+        OTP_ARGTABLE_DESC,
         args.bank_num = arg_rint1(NULL, NULL, "<bank num>", 0, UINT8_MAX, OTP_BANK_NUM_DESC)
     ); /* NOLINT (whitespace/parens) */
     return 0;
@@ -41,7 +43,9 @@ int otp(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*resp));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_otp);
     resp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_otp);
@@ -51,12 +55,13 @@ int otp(struct morsectrl *mors, int argc, char *argv[])
 
     req->bank_num = args.bank_num->ival[0];
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_OTP,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_OTP, req_tbuff, rsp_tbuff);
 
 exit:
     if (ret == 0 && !req->write_otp)
+    {
         mctrl_print("OTP Bank %d: 0x%08x\n", args.bank_num->ival[0], resp->bank_val);
+    }
 
     morsectrl_transport_buff_free(req_tbuff);
     morsectrl_transport_buff_free(rsp_tbuff);

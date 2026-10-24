@@ -63,7 +63,6 @@ int gpio_unexport(int pin)
     return 0;
 }
 
-
 int gpio_set_dir(int pin, const char dirc[])
 {
     char path_buff[40];
@@ -76,7 +75,7 @@ int gpio_set_dir(int pin, const char dirc[])
         mctrl_err("Unable to open %s\n", path_buff);
         return -1;
     }
-    if (write(fd, dirc , 3) != 3)
+    if (write(fd, dirc, 3) != 3)
     {
         mctrl_err("Error writing to %s\n", path_buff);
         close(fd);
@@ -115,7 +114,7 @@ int gpio_set_val(int pin, int val_int)
 
 int gpio_get_env(char env_var[])
 {
-    char* gpio = getenv(env_var);
+    char *gpio = getenv(env_var);
     int tmp;
 
     if (gpio == NULL)
@@ -135,7 +134,7 @@ int gpio_get_env(char env_var[])
 
 int path_exists(char path[])
 {
-    DIR* dir = opendir(path);
+    DIR *dir = opendir(path);
 
     if (dir)
     {

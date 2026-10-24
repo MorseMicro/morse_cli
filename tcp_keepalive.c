@@ -38,23 +38,49 @@ static struct
 
 int tcp_keepalive_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Configure TCP keepalive offload parameters",
-        args.enable = arg_rex1(NULL, NULL, MM_ARGTABLE_ENABLE_REGEX, MM_ARGTABLE_ENABLE_DATATYPE, 0,
-            "Enable/disable TCP keepalive offload"),
-        args.period_s = arg_rint0("p", NULL, "<period>", 1, TCP_KEEPALIVE_PARAM_PERIOD_MAX,
-            "Period in seconds (1-65535)"),
-        args.retry_count = arg_rint0("c", NULL, "<retry count>",
-            0, TCP_KEEPALIVE_PARAM_RETRY_COUNT_MAX, "Number of retries (0-255)"),
-        args.retry_interval_s = arg_rint0("i", NULL, "<retry interval>",
-            0, TCP_KEEPALIVE_PARAM_RETRY_INTERVAL_MAX, "Seconds between retries (1-255)"),
-        args.src_ip = arg_str0("s", NULL, "<src IP>",
-            "Source IP address in dotted decimal notation"),
-        args.dest_ip = arg_str0("d", NULL, "<dest IP>",
-            "Destination IP address in dotted decimal notation"),
-        args.src_port = arg_rint0("S", NULL, "<src port>", 1, TCP_KEEPALIVE_PARAM_PORT_MAX,
-            "TCP source port (1-65535)"),
-        args.dest_port = arg_rint0("D", NULL, "<dest port>", 1, TCP_KEEPALIVE_PARAM_PORT_MAX,
-            "TCP destination port (1-65535)"));
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Configure TCP keepalive offload parameters",
+        args.enable = arg_rex1(NULL,
+                               NULL,
+                               MM_ARGTABLE_ENABLE_REGEX,
+                               MM_ARGTABLE_ENABLE_DATATYPE,
+                               0,
+                               "Enable/disable TCP keepalive offload"),
+        args.period_s = arg_rint0("p",
+                                  NULL,
+                                  "<period>",
+                                  1,
+                                  TCP_KEEPALIVE_PARAM_PERIOD_MAX,
+                                  "Period in seconds (1-65535)"),
+        args.retry_count = arg_rint0("c",
+                                     NULL,
+                                     "<retry count>",
+                                     0,
+                                     TCP_KEEPALIVE_PARAM_RETRY_COUNT_MAX,
+                                     "Number of retries (0-255)"),
+        args.retry_interval_s = arg_rint0("i",
+                                          NULL,
+                                          "<retry interval>",
+                                          0,
+                                          TCP_KEEPALIVE_PARAM_RETRY_INTERVAL_MAX,
+                                          "Seconds between retries (1-255)"),
+        args.src_ip =
+            arg_str0("s", NULL, "<src IP>", "Source IP address in dotted decimal notation"),
+        args.dest_ip =
+            arg_str0("d", NULL, "<dest IP>", "Destination IP address in dotted decimal notation"),
+        args.src_port = arg_rint0("S",
+                                  NULL,
+                                  "<src port>",
+                                  1,
+                                  TCP_KEEPALIVE_PARAM_PORT_MAX,
+                                  "TCP source port (1-65535)"),
+        args.dest_port = arg_rint0("D",
+                                   NULL,
+                                   "<dest port>",
+                                   1,
+                                   TCP_KEEPALIVE_PARAM_PORT_MAX,
+                                   "TCP destination port (1-65535)"));
     return 0;
 }
 
@@ -77,15 +103,14 @@ int tcp_keepalive(struct morsectrl *mors, int argc, char *argv[])
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_tcp_keepalive);
     memset(req, 0, sizeof(*req));
 
-    add_arg_count =
-            args.enable->count +
-            args.period_s->count +
-            args.retry_count->count +
-            args.retry_interval_s->count +
-            args.src_ip->count +
-            args.dest_ip->count +
-            args.src_port->count +
-            args.dest_port->count;
+    add_arg_count = args.enable->count +
+                    args.period_s->count +
+                    args.retry_count->count +
+                    args.retry_interval_s->count +
+                    args.src_ip->count +
+                    args.dest_ip->count +
+                    args.src_port->count +
+                    args.dest_port->count;
 
     if (add_arg_count == 0)
     {
@@ -155,8 +180,10 @@ int tcp_keepalive(struct morsectrl *mors, int argc, char *argv[])
         req->set_cfgs |= MORSE_CMD_TCP_KEEPALIVE_SET_CFG_DEST_PORT;
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_TCP_KEEPALIVE,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_SET_TCP_KEEPALIVE,
+                                 req_tbuff,
+                                 rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);

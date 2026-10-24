@@ -17,7 +17,9 @@ int boardtype_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
 #define BOARDTYPE_ARGTABLE_DESC "Read board type OTP bank"
 
-    MM_INIT_ARGTABLE(mm_args, BOARDTYPE_ARGTABLE_DESC
+    MM_INIT_ARGTABLE(
+        mm_args,
+        BOARDTYPE_ARGTABLE_DESC
     ); /* NOLINT (whitespace/parens) */
     return 0;
 }
@@ -35,7 +37,9 @@ int boardtype(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*resp));
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_otp);
     resp = TBUFF_TO_RSP(rsp_tbuff, struct morse_cmd_resp_otp);
@@ -45,16 +49,19 @@ int boardtype(struct morsectrl *mors, int argc, char *argv[])
     req->bank_region = MORSE_CMD_OTP_REGION_BOARDTYPE;
     req->bank_num = UINT8_MAX;
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_OTP,
-                                 req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_OTP, req_tbuff, rsp_tbuff);
 
 exit:
     if (ret == 0 && !req->write_otp)
     {
         if (!resp->bank_val)
+        {
             mctrl_print("Board type is not set\n");
+        }
         else
+        {
             mctrl_print("0x%x\n", resp->bank_val);
+        }
     }
 
     morsectrl_transport_buff_free(req_tbuff);

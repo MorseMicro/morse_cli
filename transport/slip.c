@@ -7,10 +7,10 @@
 
 enum slip_special_chars
 {
-    SLIP_FRAME_END      = 0xc0,
-    SLIP_FRAME_ESC      = 0xdb,
-    SLIP_FRAME_ESC_END  = 0xdc,
-    SLIP_FRAME_ESC_ESC  = 0xdd,
+    SLIP_FRAME_END = 0xc0,
+    SLIP_FRAME_ESC = 0xdb,
+    SLIP_FRAME_ESC_END = 0xdc,
+    SLIP_FRAME_ESC_ESC = 0xdd,
 };
 
 static enum slip_rx_status slip_rx_append(struct slip_rx_state *state, uint8_t c)
@@ -79,8 +79,10 @@ enum slip_rx_status slip_rx(struct slip_rx_state *state, uint8_t c)
     }
 }
 
-int slip_tx(slip_transport_tx_fn transport_tx_fn, void *transport_tx_arg,
-            const uint8_t *packet, size_t packet_len)
+int slip_tx(slip_transport_tx_fn transport_tx_fn,
+            void *transport_tx_arg,
+            const uint8_t *packet,
+            size_t packet_len)
 {
     int ret = 0;
 

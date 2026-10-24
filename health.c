@@ -29,16 +29,21 @@ int health(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!cmd_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_HEALTH_CHECK,
-                                 cmd_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_HEALTH_CHECK, cmd_tbuff, rsp_tbuff);
 
 exit:
     if (ret < 0)
+    {
         mctrl_err("health check: failed\n");
+    }
     else
+    {
         mctrl_print("health check: success\n");
+    }
 
     morsectrl_transport_buff_free(cmd_tbuff);
     morsectrl_transport_buff_free(rsp_tbuff);

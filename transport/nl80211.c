@@ -15,15 +15,15 @@
 #include <fcntl.h>
 
 #include "../utilities.h"
+#include "../error_codes.h"
 #include "nl80211_copy.h"
 #include "transport.h"
 #include "transport_private.h"
 
-#define MORSE_OUI 0x0CBF74
-#define MORSE_VENDOR_CMD_TO_MORSE 0x00
+#define MORSE_OUI                       0x0CBF74
+#define MORSE_VENDOR_CMD_TO_MORSE       0x00
 #define MORSE_VENDOR_WIPHY_CMD_TO_MORSE 0x01
-#define NL80211_BUFFER_SIZE (8192)
-
+#define NL80211_BUFFER_SIZE             (8192)
 
 static const struct morsectrl_transport_ops nl80211_ops;
 
@@ -41,10 +41,12 @@ struct morsectrl_nl80211_state
     int nl80211_id;
     size_t *len;
     uint8_t *data;
-    struct nl_sock* nl_socket;
+    struct nl_sock *nl_socket;
     struct nl_cb *cb;
     struct nl_cb *s_cb;
     bool wait_for_ack;
+    /** Kernel errno from the last netlink error response, or 0 if none. */
+    int last_kernel_error;
 };
 
 /** @brief Data structure used to represent an instance of this trasport. */
@@ -74,7 +76,6 @@ static struct morsectrl_nl80211_state *nl80211_state(struct morsectrl_transport 
         (struct morsectrl_nl80211_transport *)transport;
     return &nl80211_transport->state;
 }
-
 
 /**
  * @brief Prints an error message if possible.
@@ -137,7 +138,15 @@ static int morsectrl_nl80211_error_handler(struct sockaddr_nl *nla,
                                            struct nlmsgerr *nlerr,
                                            void *arg)
 {
+    struct morsectrl_transport *transport = (struct morsectrl_transport *)arg;
+
     morsectrl_nl80211_error(nlerr->error, "Error callback called");
+
+    if (transport)
+    {
+        nl80211_state(transport)->last_kernel_error = nlerr->error;
+        morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_KERNEL, nlerr->error);
+    }
 
     return NL_STOP;
 }
@@ -157,7 +166,8 @@ static int morsectrl_nl80211_ack_handler(struct nl_msg *msg, void *arg)
     {
         nl80211_state(transport)->wait_for_ack = false;
 
-        if (transport->debug) {
+        if (transport->debug)
+        {
             mctrl_print("nla_msg_dump\n");
             nl_msg_dump(msg, stdout);
         }
@@ -196,16 +206,14 @@ static int morsectrl_nl80211_receive_handler(struct nl_msg *msg, void *arg)
         nl_msg_dump(msg, stdout);
     }
 
-    attr = nla_find(genlmsg_attrdata(gnlh, 0),
-                    genlmsg_attrlen(gnlh, 0),
-                    NL80211_ATTR_VENDOR_DATA);
+    attr = nla_find(genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), NL80211_ATTR_VENDOR_DATA);
     if (!attr)
     {
         morsectrl_nl80211_error(0, "Vendor data attribute missing");
         return NL_SKIP;
     }
 
-    data = (uint8_t *) nla_data(attr);
+    data = (uint8_t *)nla_data(attr);
     len = nla_len(attr);
 
     if (len > *state->len)
@@ -235,16 +243,19 @@ static int morsectrl_nl80211_phy_lookup(const char *name)
 
     fd = open(buf, O_RDONLY);
     if (fd < 0)
+    {
         return phy_id;
+    }
 
     pos = read(fd, buf, sizeof(buf) - 1);
-    if (pos < 0) {
+    if (pos < 0)
+    {
         close(fd);
         return phy_id;
     }
 
     /* we read a newline as well above, replace it */
-    buf[pos-1] = '\0';
+    buf[pos - 1] = '\0';
     close(fd);
 
     if (str_to_int32(buf, &phy_id))
@@ -266,7 +277,9 @@ static int morsectrl_nl80211_init(struct morsectrl_transport *transport)
 #endif
 
     if (!transport)
+    {
         return -ETRANSNL80211ERR;
+    }
 
     cfg = nl80211_cfg(transport);
     state = nl80211_state(transport);
@@ -301,15 +314,15 @@ static int morsectrl_nl80211_init(struct morsectrl_transport *transport)
         morsectrl_nl80211_error(ret, "genl_connect failed");
         goto exit_socket_free;
     }
-    nl_socket_set_buffer_size(state->nl_socket,
-                              NL80211_BUFFER_SIZE,
-                              NL80211_BUFFER_SIZE);
+    nl_socket_set_buffer_size(state->nl_socket, NL80211_BUFFER_SIZE, NL80211_BUFFER_SIZE);
 #ifdef NETLINK_EXT_ACK
     /* try to set NETLINK_EXT_ACK to 1, ignoring errors */
     option_value = 1;
     setsockopt(nl_socket_get_fd(state->nl_socket),
-               SOL_NETLINK, NETLINK_EXT_ACK,
-               &option_value, sizeof(option_value));
+               SOL_NETLINK,
+               NETLINK_EXT_ACK,
+               &option_value,
+               sizeof(option_value));
 #endif
     state->nl80211_id = genl_ctrl_resolve(state->nl_socket, "nl80211");
     if (state->nl80211_id < 0)
@@ -348,7 +361,9 @@ static int morsectrl_nl80211_deinit(struct morsectrl_transport *transport)
     struct morsectrl_nl80211_state *state;
 
     if (!transport)
+    {
         return -ETRANSNL80211ERR;
+    }
 
     state = nl80211_state(transport);
     nl_cb_put(state->cb);
@@ -369,11 +384,15 @@ static struct morsectrl_transport_buff *morsectrl_nl80211_alloc(size_t size)
     struct morsectrl_transport_buff *buff;
 
     if (size <= 0)
+    {
         return NULL;
+    }
 
     buff = (struct morsectrl_transport_buff *)malloc(sizeof(struct morsectrl_transport_buff));
     if (!buff)
+    {
         return NULL;
+    }
 
     buff->capacity = size;
     buff->memblock = (uint8_t *)malloc(buff->capacity);
@@ -391,19 +410,25 @@ static struct morsectrl_transport_buff *morsectrl_nl80211_alloc(size_t size)
 }
 
 static struct morsectrl_transport_buff *morsectrl_nl80211_write_alloc(
-    struct morsectrl_transport *transport, size_t size)
+    struct morsectrl_transport *transport,
+    size_t size)
 {
     if (!transport)
+    {
         return NULL;
+    }
 
     return morsectrl_nl80211_alloc(size);
 }
 
 static struct morsectrl_transport_buff *morsectrl_nl80211_read_alloc(
-    struct morsectrl_transport *transport, size_t size)
+    struct morsectrl_transport *transport,
+    size_t size)
 {
     if (!transport)
+    {
         return NULL;
+    }
 
     return morsectrl_nl80211_alloc(size);
 }
@@ -413,12 +438,14 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
                                   struct morsectrl_transport_buff *resp)
 {
     int ret = ETRANSSUCC;
-    void* header;
+    void *header;
     struct morsectrl_nl80211_state *state;
-    struct nl_msg* msg;
+    struct nl_msg *msg;
 
     if (!transport)
+    {
         return -ETRANSNL80211ERR;
+    }
 
     state = nl80211_state(transport);
     state->data = resp->data;
@@ -432,8 +459,8 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
         goto exit;
     }
 
-    header = genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, state->nl80211_id,
-                         0, 0, NL80211_CMD_VENDOR, 0);
+    header =
+        genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, state->nl80211_id, 0, 0, NL80211_CMD_VENDOR, 0);
     if (header == NULL)
     {
         ret = -ENOMEM;
@@ -456,6 +483,7 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
     NLA_PUT(msg, NL80211_ATTR_VENDOR_DATA, cmd->data_len, cmd->data);
 
     state->wait_for_ack = true;
+    state->last_kernel_error = 0;
     ret = nl_send_auto_complete(state->nl_socket, msg);
     if (ret < ETRANSSUCC)
     {
@@ -467,6 +495,10 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
 
     if (ret < ETRANSSUCC)
     {
+        if (state->last_kernel_error)
+        {
+            ret = state->last_kernel_error;
+        }
         morsectrl_nl80211_error(ret, "Failed to rcvmsgs");
         goto exit_message_free;
     }
@@ -476,6 +508,10 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
         ret = nl_wait_for_ack(state->nl_socket);
         if (ret < 0)
         {
+            if (state->last_kernel_error)
+            {
+                ret = state->last_kernel_error;
+            }
             morsectrl_nl80211_error(ret, "Failed to wait for ACK");
         }
     }
@@ -493,15 +529,74 @@ const char *morsectrl_nl80211_get_ifname(struct morsectrl_transport *transport)
     return nl80211_cfg(transport)->interface_name;
 }
 
+static int morsectrl_nl80211_no_seq_check(struct nl_msg *msg, void *arg)
+{
+    return NL_OK;
+}
+
+static int morsectrl_nl80211_connect_cb(struct nl_msg *msg, void *arg)
+{
+    struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
+    struct nlattr *tb[NL80211_ATTR_MAX + 1];
+    int *done = (int *)arg;
+
+    nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), NULL);
+
+    if (gnlh->cmd == NL80211_CMD_CONNECT)
+    {
+        if (nla_get_u16(tb[NL80211_ATTR_STATUS_CODE]) == 0)
+        {
+            mctrl_print("connected");
+        }
+        if (tb[NL80211_ATTR_MAC])
+        {
+            mctrl_print(" to " MACSTR, MAC2STR((unsigned char *)nla_data(tb[NL80211_ATTR_MAC])));
+        }
+        mctrl_print("\n");
+
+        *done = 1;
+    }
+
+    return NL_SKIP;
+}
+
+static void morsectrl_nl80211_wait_connect(struct morsectrl_nl80211_state *state)
+{
+    struct nl_cb *cb;
+    int done = 0;
+
+    cb = nl_cb_alloc(NL_CB_DEFAULT);
+    if (!cb)
+    {
+        morsectrl_nl80211_error(-ENOMEM, "Failed to allocate netlink callback");
+        return;
+    }
+
+    nl_cb_set(cb, NL_CB_SEQ_CHECK, NL_CB_CUSTOM, morsectrl_nl80211_no_seq_check, NULL);
+    nl_cb_set(cb, NL_CB_VALID, NL_CB_CUSTOM, morsectrl_nl80211_connect_cb, (void *)&done);
+
+    /* coverity[infinite_loop] */
+    while (!done)
+    {
+        nl_recvmsgs(state->nl_socket, cb);
+    }
+
+    nl_cb_put(cb);
+}
+
 static int morsectrl_nl80211_cmd_connect(struct morsectrl_transport *transport,
-                              const char *ssid, size_t ssid_len,
-                              const char *pwd, size_t pwd_len,
-                              bool secure)
+                                         const char *ssid,
+                                         size_t ssid_len,
+                                         const char *pwd,
+                                         size_t pwd_len,
+                                         bool secure,
+                                         bool wait)
 {
     struct morsectrl_nl80211_state *state;
     int ret = ETRANSSUCC;
     struct nl_msg *msg;
     void *header;
+    int mcid;
 
     if (!transport)
     {
@@ -509,6 +604,18 @@ static int morsectrl_nl80211_cmd_connect(struct morsectrl_transport *transport,
     }
 
     state = nl80211_state(transport);
+
+    mcid = genl_ctrl_resolve_grp(state->nl_socket, "nl80211", "mlme");
+    if (mcid < 0)
+    {
+        return mcid;
+    }
+
+    ret = nl_socket_add_membership(state->nl_socket, mcid);
+    if (ret < 0)
+    {
+        return ret;
+    }
 
     msg = nlmsg_alloc();
     if (msg == NULL)
@@ -518,8 +625,14 @@ static int morsectrl_nl80211_cmd_connect(struct morsectrl_transport *transport,
         goto exit;
     }
 
-    header = genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, state->nl80211_id,
-                         0, 0, NL80211_CMD_CONNECT, 0);
+    header = genlmsg_put(msg,
+                         NL_AUTO_PORT,
+                         NL_AUTO_SEQ,
+                         state->nl80211_id,
+                         0,
+                         0,
+                         NL80211_CMD_CONNECT,
+                         0);
     if (header == NULL)
     {
         ret = -ENOMEM;
@@ -548,6 +661,100 @@ static int morsectrl_nl80211_cmd_connect(struct morsectrl_transport *transport,
             NLA_PUT_U32(msg, NL80211_ATTR_AUTH_TYPE, NL80211_AUTHTYPE_SAE);
             NLA_PUT(msg, NL80211_ATTR_SAE_PASSWORD, pwd_len, pwd);
         }
+    }
+
+    state->wait_for_ack = true;
+    state->last_kernel_error = 0;
+    ret = nl_send_auto_complete(state->nl_socket, msg);
+    if (ret < ETRANSSUCC)
+    {
+        morsectrl_nl80211_error(ret, "Failed to send_auto_complete");
+        goto exit;
+    }
+
+    ret = nl_recvmsgs(state->nl_socket, state->cb);
+
+    if (ret < ETRANSSUCC)
+    {
+        if (state->last_kernel_error)
+        {
+            ret = state->last_kernel_error;
+        }
+        morsectrl_nl80211_error(ret, "Failed to rcvmsgs");
+        goto exit;
+    }
+
+    if (state->wait_for_ack)
+    {
+        ret = nl_wait_for_ack(state->nl_socket);
+        if (ret < 0)
+        {
+            if (state->last_kernel_error)
+            {
+                ret = state->last_kernel_error;
+            }
+            morsectrl_nl80211_error(ret, "Failed to wait for ACK");
+        }
+    }
+
+nla_put_failure:
+exit:
+    state->wait_for_ack = false;
+    nlmsg_free(msg);
+
+    if (wait)
+    {
+        morsectrl_nl80211_wait_connect(state);
+    }
+
+    return ret;
+}
+
+static int morsectrl_nl80211_cmd_disconnect(struct morsectrl_transport *transport)
+{
+    struct morsectrl_nl80211_state *state;
+    int ret = ETRANSSUCC;
+    struct nl_msg *msg;
+    void *header;
+
+    if (!transport)
+    {
+        return -ETRANSNL80211ERR;
+    }
+
+    state = nl80211_state(transport);
+
+    msg = nlmsg_alloc();
+    if (msg == NULL)
+    {
+        ret = -ENOMEM;
+        morsectrl_nl80211_error(ret, "Failed to allocate netlink message");
+        goto exit;
+    }
+
+    header = genlmsg_put(msg,
+                         NL_AUTO_PORT,
+                         NL_AUTO_SEQ,
+                         state->nl80211_id,
+                         0,
+                         0,
+                         NL80211_CMD_DISCONNECT,
+                         0);
+    if (header == NULL)
+    {
+        ret = -ENOMEM;
+        morsectrl_nl80211_error(ret, "Unable to put msg");
+        goto exit;
+    }
+
+    if (state->interface_index)
+    {
+        NLA_PUT_U32(msg, NL80211_ATTR_IFINDEX, state->interface_index);
+    }
+    else
+    {
+        ret = -ETRANSNOTSUP;
+        goto exit;
     }
 
     state->wait_for_ack = true;
@@ -604,6 +811,7 @@ static const struct morsectrl_transport_ops nl80211_ops = {
     .reset_device = NULL,
     .get_ifname = morsectrl_nl80211_get_ifname,
     .connect = morsectrl_nl80211_cmd_connect,
+    .disconnect = morsectrl_nl80211_cmd_disconnect,
 };
 
 REGISTER_TRANSPORT(nl80211_ops);

@@ -30,26 +30,31 @@ static struct
 
 int channel_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Get (default) or set channel parameters",
-                     args.all_channels = arg_lit0("a", NULL, "prints all the channel "
-                                                  "information i.e. full, DTIM, and current"),
-                     args.frequency = arg_int0("c", NULL, "<freq>",
-                                               "channel frequency in kHz"),
-                     args.operating_bandwidth = arg_int0("o", NULL, "<operating BW>",
-                                                         "operating bandwidth in MHz"),
-                     args.primary_bandwidth = arg_int0("p", NULL, "<primary BW>",
-                                                       "primary bandwidth in MHz"),
-                     args.primary_idx = arg_int0("n", NULL, "<primary chan index>",
-                                                 "primary 1 MHz channel index"),
-                     args.json_format = arg_lit0("j", NULL,
-                                                 "prints full channel information in easily "
-                                                 "parsable JSON format"));
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Get (default) or set channel parameters",
+        args.all_channels = arg_lit0("a",
+                                     NULL,
+                                     "prints all the channel "
+                                     "information i.e. full, DTIM, and current"),
+        args.frequency = arg_int0("c", NULL, "<freq>", "channel frequency in kHz"),
+        args.operating_bandwidth =
+            arg_int0("o", NULL, "<operating BW>", "operating bandwidth in MHz"),
+        args.primary_bandwidth = arg_int0("p", NULL, "<primary BW>", "primary bandwidth in MHz"),
+        args.primary_idx =
+            arg_int0("n", NULL, "<primary chan index>", "primary 1 MHz channel index"),
+        args.json_format = arg_lit0("j",
+                                    NULL,
+                                    "prints full channel information in easily "
+                                    "parsable JSON format"));
     return 0;
 }
 
 static void channel_set_invalid_channel_handler(struct morsectrl *mors,
-    struct morse_cmd_req_set_channel *cmd_set, struct morsectrl_transport_buff *cmd_get_tbuff,
-    struct morsectrl_transport_buff *rsp_get_tbuff, struct morse_cmd_resp_get_channel *resp_get)
+                                                struct morse_cmd_req_set_channel *cmd_set,
+                                                struct morsectrl_transport_buff *cmd_get_tbuff,
+                                                struct morsectrl_transport_buff *rsp_get_tbuff,
+                                                struct morse_cmd_resp_get_channel *resp_get)
 {
     uint32_t freq_khz = HZ_TO_KHZ(le32toh(cmd_set->op_chan_freq_hz));
     uint8_t op_bw_mhz = cmd_set->op_bw_mhz;
@@ -58,8 +63,10 @@ static void channel_set_invalid_channel_handler(struct morsectrl *mors,
     int ret = -1;
 
     /* Get current configured channel from chip */
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_CHANNEL_FULL,
-                                cmd_get_tbuff, rsp_get_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_GET_CHANNEL_FULL,
+                                 cmd_get_tbuff,
+                                 rsp_get_tbuff);
     if (ret < 0)
     {
         mctrl_err("Failed to get channel\n");
@@ -68,14 +75,15 @@ static void channel_set_invalid_channel_handler(struct morsectrl *mors,
 
     /* Print the invalid channel configuration combined with parameters obtained from chip */
     mctrl_err("Invalid combination of parameters - "
-        "freq=%u, bw%s=%u, primary bw%s=%u, primary idx%s=%u\n", freq_khz,
-        (op_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? " (from chip)" : "",
-        (op_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? resp_get->op_chan_bw_mhz : op_bw_mhz,
-        (pri_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? " (from chip)" : "",
-        (pri_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? resp_get->pri_chan_bw_mhz : pri_bw_mhz,
-        (pri_1mhz_chan_idx == MORSE_CMD_CHANNEL_IDX_NOT_SET) ? " (from chip)" : "",
-        (pri_1mhz_chan_idx == MORSE_CMD_CHANNEL_IDX_NOT_SET) ?
-            resp_get->pri_1mhz_chan_idx : pri_1mhz_chan_idx);
+              "freq=%u, bw%s=%u, primary bw%s=%u, primary idx%s=%u\n",
+              freq_khz,
+              (op_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? " (from chip)" : "",
+              (op_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? resp_get->op_chan_bw_mhz : op_bw_mhz,
+              (pri_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? " (from chip)" : "",
+              (pri_bw_mhz == MORSE_CMD_CHANNEL_BW_NOT_SET) ? resp_get->pri_chan_bw_mhz : pri_bw_mhz,
+              (pri_1mhz_chan_idx == MORSE_CMD_CHANNEL_IDX_NOT_SET) ? " (from chip)" : "",
+              (pri_1mhz_chan_idx == MORSE_CMD_CHANNEL_IDX_NOT_SET) ? resp_get->pri_1mhz_chan_idx :
+                                                                     pri_1mhz_chan_idx);
 }
 
 int channel(struct morsectrl *mors, int argc, char *argv[])
@@ -97,15 +105,16 @@ int channel(struct morsectrl *mors, int argc, char *argv[])
     struct morsectrl_transport_buff *rsp_get_tbuff;
 
     cmd_set_tbuff = morsectrl_transport_cmd_alloc(mors->transport, sizeof(*cmd_set));
-    rsp_set_tbuff = morsectrl_transport_resp_alloc(mors->transport,
-                        sizeof(struct morse_cmd_resp_set_channel));
-    cmd_get_tbuff = morsectrl_transport_cmd_alloc(mors->transport,
-                        sizeof(struct morse_cmd_req_get_channel));
+    rsp_set_tbuff =
+        morsectrl_transport_resp_alloc(mors->transport, sizeof(struct morse_cmd_resp_set_channel));
+    cmd_get_tbuff =
+        morsectrl_transport_cmd_alloc(mors->transport, sizeof(struct morse_cmd_req_get_channel));
     rsp_get_tbuff = morsectrl_transport_resp_alloc(mors->transport, sizeof(*resp_get));
 
     if (!cmd_set_tbuff || !rsp_set_tbuff || !cmd_get_tbuff || !rsp_get_tbuff)
+    {
         goto exit;
-
+    }
 
     cmd_set = TBUFF_TO_REQ(cmd_set_tbuff, struct morse_cmd_req_set_channel);
     resp_get = TBUFF_TO_RSP(rsp_get_tbuff, struct morse_cmd_resp_get_channel);
@@ -154,13 +163,19 @@ int channel(struct morsectrl *mors, int argc, char *argv[])
         cmd_set->__deprecated_reg_tx_power_set = 1;
         cmd_set->is_off_channel = 0;
 
-        ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_CHANNEL,
-                                    cmd_set_tbuff, rsp_set_tbuff);
+        ret = morsectrl_send_command(mors->transport,
+                                     MORSE_CMD_ID_SET_CHANNEL,
+                                     cmd_set_tbuff,
+                                     rsp_set_tbuff);
 
-        if (ret == MORSE_RET_SET_INVALID_CHAN_CONFIG)
+        if (ret == MORSE_SET_INVALID_CHAN_CONFIG)
         {
-            channel_set_invalid_channel_handler(mors, cmd_set, cmd_get_tbuff,
-                                                rsp_get_tbuff, resp_get);
+            channel_set_invalid_channel_handler(mors,
+                                                cmd_set,
+                                                cmd_get_tbuff,
+                                                rsp_get_tbuff,
+                                                resp_get);
+            morse_cmd_error_source_set(MORSE_CMD_ERROR_SOURCE_FIRMWARE, ret);
             goto exit;
         }
         else if (ret < 0)
@@ -170,8 +185,10 @@ int channel(struct morsectrl *mors, int argc, char *argv[])
         }
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_CHANNEL_FULL,
-                                 cmd_get_tbuff, rsp_get_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_GET_CHANNEL_FULL,
+                                 cmd_get_tbuff,
+                                 rsp_get_tbuff);
 
     if (ret < 0)
     {
@@ -180,69 +197,73 @@ int channel(struct morsectrl *mors, int argc, char *argv[])
     }
     if (json)
     {
-        mctrl_print("{\n" \
-               "    \"channel_frequency\":%d,\n" \
-               "    \"channel_op_bw\":%d,\n" \
-               "    \"channel_primary_bw\":%d,\n" \
-               "    \"channel_index\":%d,\n" \
-               "    \"bw_mhz\":%d\n" \
-               "}\n",
-               (le32toh(resp_get->op_chan_freq_hz) / 1000),
-               resp_get->op_chan_bw_mhz,
-               resp_get->pri_chan_bw_mhz,
-               resp_get->pri_1mhz_chan_idx,
-               resp_get->op_chan_bw_mhz);
+        mctrl_print("{\n"
+                    "    \"channel_frequency\":%d,\n"
+                    "    \"channel_op_bw\":%d,\n"
+                    "    \"channel_primary_bw\":%d,\n"
+                    "    \"channel_index\":%d,\n"
+                    "    \"bw_mhz\":%d\n"
+                    "}\n",
+                    (le32toh(resp_get->op_chan_freq_hz) / 1000),
+                    resp_get->op_chan_bw_mhz,
+                    resp_get->pri_chan_bw_mhz,
+                    resp_get->pri_1mhz_chan_idx,
+                    resp_get->op_chan_bw_mhz);
     }
     else
     {
-        mctrl_print("Full Channel Information\n" \
-               "\tOperating Frequency: %d kHz\n" \
-               "\tOperating BW: %d MHz\n" \
-               "\tPrimary BW: %d MHz\n" \
-               "\tPrimary Channel Index: %d\n",
-               (le32toh(resp_get->op_chan_freq_hz) / 1000),
-               resp_get->op_chan_bw_mhz,
-               resp_get->pri_chan_bw_mhz,
-               resp_get->pri_1mhz_chan_idx);
+        mctrl_print("Full Channel Information\n"
+                    "\tOperating Frequency: %d kHz\n"
+                    "\tOperating BW: %d MHz\n"
+                    "\tPrimary BW: %d MHz\n"
+                    "\tPrimary Channel Index: %d\n",
+                    (le32toh(resp_get->op_chan_freq_hz) / 1000),
+                    resp_get->op_chan_bw_mhz,
+                    resp_get->pri_chan_bw_mhz,
+                    resp_get->pri_1mhz_chan_idx);
     }
 
     if (get_all_channels)
     {
-        ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_CHANNEL_DTIM,
-                                     cmd_get_tbuff, rsp_get_tbuff);
+        ret = morsectrl_send_command(mors->transport,
+                                     MORSE_CMD_ID_GET_CHANNEL_DTIM,
+                                     cmd_get_tbuff,
+                                     rsp_get_tbuff);
         if (ret < 0)
         {
             mctrl_err("Failed to get channel frequency\n");
             goto exit;
         }
 
-        mctrl_print("DTIM Channel Information\n" \
-               "\tOperating Frequency: %d kHz\n" \
-               "\tOperating BW: %d MHz\n" \
-               "\tPrimary BW: %d MHz\n" \
-               "\tPrimary Channel Index: %d\n",
-               (le32toh(resp_get->op_chan_freq_hz) / 1000),
-               resp_get->op_chan_bw_mhz,
-               resp_get->pri_chan_bw_mhz,
-               resp_get->pri_1mhz_chan_idx);
+        mctrl_print("DTIM Channel Information\n"
+                    "\tOperating Frequency: %d kHz\n"
+                    "\tOperating BW: %d MHz\n"
+                    "\tPrimary BW: %d MHz\n"
+                    "\tPrimary Channel Index: %d\n",
+                    (le32toh(resp_get->op_chan_freq_hz) / 1000),
+                    resp_get->op_chan_bw_mhz,
+                    resp_get->pri_chan_bw_mhz,
+                    resp_get->pri_1mhz_chan_idx);
 
-        ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_CHANNEL,
-                                     cmd_get_tbuff, rsp_get_tbuff);
+        ret = morsectrl_send_command(mors->transport,
+                                     MORSE_CMD_ID_GET_CHANNEL,
+                                     cmd_get_tbuff,
+                                     rsp_get_tbuff);
         if (ret < 0)
         {
             mctrl_err("Failed to get channel frequency\n");
             goto exit;
         }
 
-        mctrl_print("Current Channel Information\n" \
-               "\tOperating Frequency: %d kHz\n" \
-               "\tOperating BW: %d MHz\n" \
-               "\tPrimary BW: %d MHz\n" \
-               "\tPrimary Channel Index: %d\n",
-               (le32toh(resp_get->op_chan_freq_hz) / 1000),
-               resp_get->op_chan_bw_mhz,
-               resp_get->pri_chan_bw_mhz,
-               resp_get->pri_1mhz_chan_idx);
+        mctrl_print("Current Channel Information\n"
+                    "\tOperating Frequency: %d kHz\n"
+                    "\tOperating BW: %d MHz\n"
+                    "\tPrimary BW: %d MHz\n"
+                    "\tPrimary Channel Index: %d\n",
+                    (le32toh(resp_get->op_chan_freq_hz) / 1000),
+                    resp_get->op_chan_bw_mhz,
+                    resp_get->pri_chan_bw_mhz,
+                    resp_get->pri_1mhz_chan_idx);
     }
 
 exit:

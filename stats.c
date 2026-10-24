@@ -76,7 +76,9 @@ static void get_override_firmware_path(struct morsectrl *mors, char *firmware_fu
     snprintf(path_buf, sizeof(path_buf), phy_name_path_fmt, interface_name);
     phy_name = get_word_from_file(path_buf, phy_name_buf, sizeof(phy_name_buf));
     if (!phy_name)
+    {
         return;
+    }
 
     /* Substitute phy name into format and find firmware_path in sysfs */
     snprintf(path_buf, sizeof(path_buf), sysfs_path_fmt, phy_name);
@@ -85,43 +87,48 @@ static void get_override_firmware_path(struct morsectrl *mors, char *firmware_fu
     /* If the firmware_path doesn't exist in sysfs, attempt to find it in debugfs (old
      * behaviour)
      */
-    if (!firmware_path) {
+    if (!firmware_path)
+    {
         /* Substitute phy name into format and find firmware_path in debugfs */
         snprintf(path_buf, sizeof(path_buf), debugfs_path_fmt, phy_name);
         firmware_path = get_word_from_file(path_buf, content_buf, sizeof(content_buf));
         if (!firmware_path)
+        {
             return;
+        }
     }
 
     /* Copy full firmware path to output */
     snprintf(firmware_full_path, n, firmware_path_fmt, firmware_path);
 }
 
-
 int morsectrl_stats_cmd(struct morsectrl *mors, int cmd, int reset, enum format_type format_val)
 {
     int ret = -1;
     int resp_sz;
     struct stats_response *resp;
-    struct morsectrl_transport_buff *cmd_tbuff =
-        morsectrl_transport_cmd_alloc(mors->transport, 0);
+    struct morsectrl_transport_buff *cmd_tbuff = morsectrl_transport_cmd_alloc(mors->transport, 0);
     struct morsectrl_transport_buff *rsp_tbuff =
         morsectrl_transport_resp_alloc(mors->transport, sizeof(*resp));
 
     if (!cmd_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     resp = TBUFF_TO_RSP(rsp_tbuff, struct stats_response);
 
     if (reset)
+    {
         cmd += 1;
+    }
 
     ret = morsectrl_send_command(mors->transport, cmd, cmd_tbuff, rsp_tbuff);
     resp_sz = rsp_tbuff->data_len - sizeof(struct response);
 
     if (!reset && !ret)
     {
-        ret = statistics_data_decode(mors, format_val, (uint8_t *)resp->stats, (size_t) resp_sz);
+        ret = statistics_data_decode(mors, format_val, (uint8_t *)resp->stats, (size_t)resp_sz);
         if (ret)
         {
             mctrl_err("%d decode errors\n", ret);
@@ -133,35 +140,41 @@ exit:
     return ret;
 }
 
-#define ARGUMENTS_COMMON \
-     args.json_format = arg_lit0("j", "json", "Format the statistics as JSON"), \
-     args.pprint_format = arg_lit0("p", "pretty", "Format the statistics as human-readable JSON"), \
-     args.filter_str = arg_str0("f", "filter", "<filter>", stats_filter_help()), \
-     args.firmware_path = arg_str0("s", "firmware", "<firmware file>", \
-                  "Path to the firmware to use to decode the statistics"), \
-     args.statsdump_path = arg_str0("x", "statsdump", "<statistics file>", \
-                  "Read statistics from a file of hex strings"), \
-     args.stats_decode_path = arg_str0("o", "output", "<statistics decode output file>", \
-                  "Path to file where statistics decode should be written " \
-                  "(default is to console)")
+#define ARGUMENTS_COMMON                                                                          \
+    args.json_format = arg_lit0("j", "json", "Format the statistics as JSON"),                    \
+    args.pprint_format = arg_lit0("p", "pretty", "Format the statistics as human-readable JSON"), \
+    args.filter_str = arg_str0("f", "filter", "<filter>", stats_filter_help()),                   \
+    args.firmware_path = arg_str0("s",                                                            \
+                                  "firmware",                                                     \
+                                  "<firmware file>",                                              \
+                                  "Path to the firmware to use to decode the statistics"),        \
+    args.statsdump_path = arg_str0("x",                                                           \
+                                   "statsdump",                                                   \
+                                   "<statistics file>",                                           \
+                                   "Read statistics from a file of hex strings"),                 \
+    args.stats_decode_path = arg_str0("o",                                                        \
+                                      "output",                                                   \
+                                      "<statistics decode output file>",                          \
+                                      "Path to file where statistics decode should be written "   \
+                                      "(default is to console)")
 
 int stats_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
     if (strcmp(morsectrl_transport_name(mors->transport), "offline") == 0)
     {
-        MM_INIT_ARGTABLE(mm_args, "Decode statistics from file",
-                         ARGUMENTS_COMMON);
+        MM_INIT_ARGTABLE(mm_args, "Decode statistics from file", ARGUMENTS_COMMON);
         /* Force some stats decode options to be mandatory if not talking to a chip */
         args.firmware_path->hdr.mincount = 1;
         args.statsdump_path->hdr.mincount = 1;
     }
     else
     {
-        MM_INIT_ARGTABLE(mm_args, "Read statistics from the chip",
+        MM_INIT_ARGTABLE(mm_args,
+                         "Read statistics from the chip",
                          args.apps_core = arg_lit0("a", NULL, "read statistics from the Apps core"),
-                         args.mac_core  = arg_lit0("m", NULL, "read statistics from the MAC core"),
-                         args.phy_core  = arg_lit0("u", NULL, "read statistics from the PHY core"),
-                         args.reset     = arg_lit0("r", NULL, "reset the statistics"),
+                         args.mac_core = arg_lit0("m", NULL, "read statistics from the MAC core"),
+                         args.phy_core = arg_lit0("u", NULL, "read statistics from the PHY core"),
+                         args.reset = arg_lit0("r", NULL, "reset the statistics"),
                          ARGUMENTS_COMMON);
     }
     return 0;
@@ -265,7 +278,8 @@ int stats(struct morsectrl *mors, int argc, char *argv[])
         else
         {
             mctrl_print("Failed to output to '%s': %s\n",
-                        args.stats_decode_path->sval[0], strerror(errno));
+                        args.stats_decode_path->sval[0],
+                        strerror(errno));
             goto exit_stats;
         }
     }
@@ -278,17 +292,26 @@ int stats(struct morsectrl *mors, int argc, char *argv[])
         if (app_c)
         {
             ret = morsectrl_stats_cmd(mors, MORSE_CMD_ID_HOST_STATS_LOG, reset, format);
-            if (ret) goto exit_stats;
+            if (ret)
+            {
+                goto exit_stats;
+            }
         }
         if (mac_c)
         {
             ret = morsectrl_stats_cmd(mors, MORSE_CMD_ID_MAC_STATS_LOG, reset, format);
-            if (ret) goto exit_stats;
+            if (ret)
+            {
+                goto exit_stats;
+            }
         }
         if (uph_c)
         {
             ret = morsectrl_stats_cmd(mors, MORSE_CMD_ID_UPHY_STATS_LOG, reset, format);
-            if (ret) goto exit_stats;
+            if (ret)
+            {
+                goto exit_stats;
+            }
         }
     }
     else
@@ -307,17 +330,18 @@ int stats(struct morsectrl *mors, int argc, char *argv[])
         if (format == FORMAT_REGULAR)
         {
             mctrl_print("Decode '%s' using '%s'\n",
-                        args.statsdump_path->sval[0], statistics_definitions_path);
+                        args.statsdump_path->sval[0],
+                        statistics_definitions_path);
         }
 
         ret = load_offchip_statistics_data(args.statsdump_path->sval[0],
-                                  &external_stats, &external_stats_size);
+                                           &external_stats,
+                                           &external_stats_size);
         if (ret == 0)
         {
             if (format == FORMAT_REGULAR)
             {
-                mctrl_print("Decoding %zu bytes of statistics data\n",
-                    external_stats_size);
+                mctrl_print("Decoding %zu bytes of statistics data\n", external_stats_size);
             }
 
             ret = statistics_data_decode(mors, format, external_stats, external_stats_size);

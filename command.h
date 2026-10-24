@@ -14,6 +14,7 @@
 #endif
 
 #include "portable_endian.h"
+#include "error_codes.h"
 #include "morsectrl.h"
 #include "morse_commands.h"
 #include "transport/transport.h"
@@ -21,7 +22,7 @@
 /** The maximum size of a confirm packet. */
 #define MORSE_CMD_CFM_LEN 1584
 
-#define PACKED __attribute__((packed))
+#define PACKED            __attribute__((packed))
 
 struct PACKED request
 {
@@ -35,7 +36,7 @@ struct PACKED response
 {
     /** The confirm header */
     struct morse_cmd_header hdr;
-    /** The status of the of the command. @see morse_error_t */
+    /** The status of the command. @see morse_error_t */
     uint32_t status;
     /** An opaque data pointer */
     uint8_t data[0];
@@ -45,18 +46,20 @@ struct PACKED response
  * Error numbers the FW may return from commands
  * Defined here as errno numbers are not portable across architectures
  */
-enum morse_cmd_return_code {
-    MORSE_RET_SUCCESS     = 0,
-    MORSE_RET_EPERM       = -1,
-    MORSE_RET_ENOENT      = -2,
-    MORSE_RET_ENXIO       = -6,
-    MORSE_RET_E2BIG       = -7,
-    MORSE_RET_ENOMEM      = -12,
-    MORSE_RET_EBUSY       = -16,
-    MORSE_RET_EEXIST      = -17,
-    MORSE_RET_EINVAL      = -22,
-    MORSE_RET_ENOSYS      = -38,
-    MORSE_RET_ENOBUFS     = -105,
+enum morse_cmd_return_code
+{
+    MORSE_RET_SUCCESS = 0,
+    MORSE_RET_EPERM = -1,
+    MORSE_RET_ENOENT = -2,
+    MORSE_RET_ENXIO = -6,
+    MORSE_RET_E2BIG = -7,
+    MORSE_RET_ENOMEM = -12,
+    MORSE_RET_EBUSY = -16,
+    MORSE_RET_EEXIST = -17,
+    MORSE_RET_EINVAL = -22,
+    MORSE_RET_ENOSYS = -38,
+    MORSE_RET_ENODATA = -61,
+    MORSE_RET_ENOBUFS = -105,
     MORSE_RET_SET_INVALID_CHAN_CONFIG = -(0x7FF3)
 };
 

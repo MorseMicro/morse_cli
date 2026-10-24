@@ -83,11 +83,11 @@
 #define SDIO_CMD_TIMEOUT_ATTEMPTS       (5000)
 
 /* An optimisation would be to calculate this from the frequency. */
-#define SDIO_INTERBLOCK_DELAY_OCTETS    (250UL)
+#define SDIO_INTERBLOCK_DELAY_OCTETS (250UL)
 
 /* TODO Optimise this value. */
-#define SDIO_POST_BYTE_DELAY_OCTETS     (30)
-#define SDIO_POST_CMD53_DELAY_OCTETS    (4)
+#define SDIO_POST_BYTE_DELAY_OCTETS  (30)
+#define SDIO_POST_CMD53_DELAY_OCTETS (4)
 
 static uint32_t fn_max_block_size[] = { 4, 8, 512 };
 
@@ -99,7 +99,8 @@ static uint32_t fn_max_block_size[] = { 4, 8, 512 };
  * @param error_msg     Error message.
  */
 static void sdio_over_spi_error(struct morsectrl_transport *transport,
-                                int error_code, char *error_msg)
+                                int error_code,
+                                char *error_msg)
 {
     morsectrl_transport_err("SPI", error_code, error_msg);
 }
@@ -117,14 +118,15 @@ static struct morsectrl_transport_buff *sdio_over_spi_alloc_cmd(
 {
     switch (cmd)
     {
-    case 0:
-    case 63:
-    case 52:
-        return transport->tops->write_alloc(transport, SDIO_CMD_HDR_LEN + SDIO_CMD_HDR_EXTRA_LEN);
+        case 0:
+        case 63:
+        case 52:
+            return transport->tops->write_alloc(transport,
+                                                SDIO_CMD_HDR_LEN + SDIO_CMD_HDR_EXTRA_LEN);
 
-    case 53:
-    default:
-        break;
+        case 53:
+        default:
+            break;
     }
 
     return NULL;
@@ -139,7 +141,9 @@ static struct morsectrl_transport_buff *sdio_over_spi_alloc_cmd(
 static void sdio_over_spi_prep_cmd(uint8_t cmd, uint8_t *cmd_hdr)
 {
     if (!cmd_hdr)
+    {
         return;
+    }
 
     /* MSB first is the norm and what the FTDI4232H does. First octet send is junk. */
     cmd_hdr[0] = SDIO_JUNK_TOKEN;
@@ -178,14 +182,17 @@ static uint8_t sdio_over_spi_calc_cmd_crc_octet(uint8_t *data)
  * @return          a pointer to the the first octet after the response on success, otherwise NULL.
  */
 static uint8_t *sdio_over_spi_cmd_find_resp(struct morsectrl_transport *transport,
-                                            uint8_t *data, uint32_t size)
+                                            uint8_t *data,
+                                            uint32_t size)
 {
     uint32_t ii;
 
     for (ii = 0; ii < (size - 1); ii++)
     {
         if ((data[ii] == SDIO_JUNK_TOKEN) || (data[ii] == SDIO_CMD_RESP_EARLY_TRANS))
+        {
             continue;
+        }
 
         /* If we find the token return the start of the data. */
         if ((data[ii] & SDIO_CMD_RESP_TOKEN_MASK) == SDIO_CMD_RESP_TOKEN_SUCC)
@@ -253,7 +260,9 @@ static int sdio_over_spi_cmd0(struct morsectrl_transport *transport)
 
     ret = tops->raw_read_write(transport, resp_buff, cmd_buff, true, true);
     if (ret)
+    {
         goto exit;
+    }
 
     if (!sdio_over_spi_cmd_find_resp(transport,
                                      &resp_buff->data[SDIO_CMD_HDR_LEN],
@@ -300,7 +309,9 @@ static int sdio_over_spi_cmd63(struct morsectrl_transport *transport)
 
     ret = tops->raw_read_write(transport, resp_buff, cmd_buff, true, true);
     if (ret)
+    {
         goto exit;
+    }
 
     if (!sdio_over_spi_cmd_find_resp(transport,
                                      &resp_buff->data[SDIO_CMD_HDR_LEN],
@@ -377,14 +388,18 @@ static int sdio_over_spi_cmd52(struct morsectrl_transport *transport,
     if (write)
     {
         if (transport->debug)
+        {
             mctrl_print("CMD52 Write 0x%02x to 0x%08x\n", *data, addr);
+        }
 
         cmd_buff->data[2] |= SDIO_RW_BIT;
     }
     else
     {
         if (transport->debug)
+        {
             mctrl_print("CMD52 Read from 0x%08x\n", addr);
+        }
     }
 
     cmd_buff->data[6] = sdio_over_spi_calc_cmd_crc_octet(&cmd_buff->data[1]);
@@ -438,18 +453,23 @@ exit:
  *                  otherwise NULL.
  */
 static uint8_t *sdio_over_spi_cmd53_find_token(struct morsectrl_transport *transport,
-                                               uint8_t *data, uint32_t size)
+                                               uint8_t *data,
+                                               uint32_t size)
 {
     uint32_t ii;
 
     for (ii = 0; ii < (size - 1); ii++)
     {
         if (data[ii] == SDIO_JUNK_TOKEN)
+        {
             continue;
+        }
 
         /* If we find the token return the start of the data. */
         if ((data[ii] == SDIO_MULTI_BLOCK_START_TOKEN) || (data[ii] == SDIO_SINGLE_START_TOKEN))
+        {
             return &data[ii + 1];
+        }
 
         sdio_over_spi_error(transport, -ETRANSERR, "Unrecognised block start token");
 
@@ -466,10 +486,12 @@ static uint8_t *sdio_over_spi_cmd53_find_token(struct morsectrl_transport *trans
  * @param transport The transport structure.
  * @param data      Pointer to the start of data to search for the acknowledgement.
  * @param size      The size of the data to search.
- * @return          a pointer to the the first octet after the acknowledgment on success, otherwise NULL.
+ * @return          a pointer to the the first octet after the acknowledgment on success, otherwise
+ * NULL.
  */
 static uint8_t *sdio_over_spi_cmd53_find_ack(struct morsectrl_transport *transport,
-                                             uint8_t *data, uint32_t size)
+                                             uint8_t *data,
+                                             uint32_t size)
 {
     uint32_t ii;
 
@@ -542,8 +564,8 @@ static int sdio_over_spi_cmd53(struct morsectrl_transport *transport,
     /* Constuct a complete transaction with CMD, CMD response, Read/Write. */
     if (write)
     {
-        post_block_delay_bytes =
-            block_mode ? SDIO_INTERBLOCK_DELAY_OCTETS : SDIO_POST_BYTE_DELAY_OCTETS;
+        post_block_delay_bytes = block_mode ? SDIO_INTERBLOCK_DELAY_OCTETS :
+                                              SDIO_POST_BYTE_DELAY_OCTETS;
         total_block_size = SDIO_TOKEN_LEN + block_size + SDIO_CRC_OCTETS + post_block_delay_bytes;
         if (!block_mode)
         {
@@ -567,8 +589,7 @@ static int sdio_over_spi_cmd53(struct morsectrl_transport *transport,
             /* Interblock delay is timing based so scale with size when less than a full block.
              * TODO optimise this value.
              */
-            post_block_delay_bytes =
-                SDIO_INTERBLOCK_DELAY_OCTETS;
+            post_block_delay_bytes = SDIO_INTERBLOCK_DELAY_OCTETS;
 
             total_block_size = SDIO_TOKEN_BYTE_READ_LEN +
                                block_size +
@@ -580,9 +601,7 @@ static int sdio_over_spi_cmd53(struct morsectrl_transport *transport,
         else
         {
             post_block_delay_bytes = SDIO_POST_BYTE_DELAY_OCTETS;
-            total_block_size = SDIO_TOKEN_BLOCK_READ_LEN +
-                               block_size +
-                               post_block_delay_bytes;
+            total_block_size = SDIO_TOKEN_BLOCK_READ_LEN + block_size + post_block_delay_bytes;
 
             full_trans_size = SDIO_CMD_HDR_LEN +
                               SDIO_CMD53_RESP_SIZE +
@@ -641,23 +660,23 @@ static int sdio_over_spi_cmd53(struct morsectrl_transport *transport,
 
             /* Write the start token. */
             if (block_mode)
+            {
                 full_trans->data[token_offset] = SDIO_MULTI_BLOCK_START_TOKEN;
+            }
             else
+            {
                 full_trans->data[token_offset] = SDIO_SINGLE_START_TOKEN;
+            }
 
             /* Copy a data block. */
-            memcpy(&full_trans->data[block_offset],
-                   &data->data[ii * block_size],
-                   block_size);
+            memcpy(&full_trans->data[block_offset], &data->data[ii * block_size], block_size);
 
             crc16 = crc16_gen(&data->data[ii * block_size], block_size);
             full_trans->data[crc_offset] = crc16 >> 8;
             full_trans->data[crc_offset + 1] = crc16 & 0xFF;
 
             /* Copy 0xFF for interblock or post byte writing. */
-            memset(&full_trans->data[interblock_offset],
-                   SDIO_JUNK_TOKEN,
-                   post_block_delay_bytes);
+            memset(&full_trans->data[interblock_offset], SDIO_JUNK_TOKEN, post_block_delay_bytes);
         }
     }
     else
@@ -748,12 +767,16 @@ int sdio_over_spi_read_reg_32bit(struct morsectrl_transport *transport,
     int ret;
 
     if (!transport || !transport->tops || !transport->tops->raw_read)
+    {
         return -ETRANSERR;
+    }
 
     read = transport->tops->read_alloc(transport, sizeof(uint32_t));
 
     if (!read)
+    {
         return -ETRANSERR;
+    }
 
     ret = sdio_over_spi_read_memblock(transport, read, addr);
     if (ret)
@@ -778,20 +801,28 @@ int sdio_over_spi_write_reg_32bit(struct morsectrl_transport *transport,
     int ret;
 
     if (!transport || !transport->tops || !transport->tops->raw_write)
+    {
         return -ETRANSERR;
+    }
 
     write = transport->tops->write_alloc(transport, sizeof(uint32_t));
 
     if (!write)
+    {
         return -ETRANSERR;
+    }
 
     le_data = htole32(data);
     memcpy(write->data, (uint8_t *)&le_data, sizeof(data));
 
     if (transport->debug)
     {
-        mctrl_print("data: 0x%08x, %02x %02x %02x %02x\n", data,
-               write->data[0], write->data[1], write->data[2], write->data[3]);
+        mctrl_print("data: 0x%08x, %02x %02x %02x %02x\n",
+                    data,
+                    write->data[0],
+                    write->data[1],
+                    write->data[2],
+                    write->data[3]);
     }
 
     ret = sdio_over_spi_write_memblock(transport, write, addr);
@@ -801,7 +832,8 @@ int sdio_over_spi_write_reg_32bit(struct morsectrl_transport *transport,
 }
 
 static int sdio_over_spi_setup_keyhole(struct morsectrl_transport *transport,
-                                       uint32_t addr, size_t size)
+                                       uint32_t addr,
+                                       size_t size)
 {
     int ret;
     uint8_t key_win0 = MM_ADDR_TO_KEYHOLE_WIN0(addr);
@@ -832,9 +864,9 @@ static int sdio_over_spi_setup_keyhole(struct morsectrl_transport *transport,
 }
 
 static int sdio_over_spi_memblock_common(struct morsectrl_transport *transport,
-                                  struct morsectrl_transport_buff *buff,
-                                  bool write,
-                                  uint32_t addr)
+                                         struct morsectrl_transport_buff *buff,
+                                         bool write,
+                                         uint32_t addr)
 {
     int ret = ETRANSSUCC;
     uint8_t *orig_data = buff->data;
@@ -858,8 +890,10 @@ static int sdio_over_spi_memblock_common(struct morsectrl_transport *transport,
 
         if (transport->debug)
         {
-            mctrl_print("%s from 0x%08X to 0x%08zX\n", write ? "write" : "read",
-                   chip_mem_addr, chip_mem_addr + current_size - 1);
+            mctrl_print("%s from 0x%08X to 0x%08zX\n",
+                        write ? "write" : "read",
+                        chip_mem_addr,
+                        chip_mem_addr + current_size - 1);
         }
 
         ret = sdio_over_spi_setup_keyhole(transport, chip_mem_addr, SDIO_KEYHOLE_SIZE);
@@ -872,7 +906,9 @@ static int sdio_over_spi_memblock_common(struct morsectrl_transport *transport,
         num_blocks = current_size / fn_max_block_size[SDIO_FUNC_MEM_BLOCK];
         byte_mode_count = current_size % fn_max_block_size[SDIO_FUNC_MEM_BLOCK];
         if (transport->debug)
+        {
             mctrl_print("%d blocks\n", num_blocks);
+        }
 
         if (current_size / fn_max_block_size[SDIO_FUNC_MEM_BLOCK])
         {
@@ -890,7 +926,9 @@ static int sdio_over_spi_memblock_common(struct morsectrl_transport *transport,
         if (transport->debug)
         {
             mctrl_print("chip mem addr 0x%08x, currentsize %zu, byte_mode_count %u\n",
-                   chip_mem_addr, current_size, byte_mode_count);
+                        chip_mem_addr,
+                        current_size,
+                        byte_mode_count);
             mctrl_print("%d octets 'cleanup'\n", byte_mode_count);
         }
 

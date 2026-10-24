@@ -17,8 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-
-#define SLIP_RX_BUFFER_SIZE     (2000)
+#define SLIP_RX_BUFFER_SIZE (2000)
 
 struct slip_rx_state
 {
@@ -29,7 +28,7 @@ struct slip_rx_state
     bool frame_started;
 };
 
-#define SLIP_RX_STATE_INIT(_buffer, _buffer_length) { _buffer, _buffer_length, 0, false, false}
+#define SLIP_RX_STATE_INIT(_buffer, _buffer_length) { _buffer, _buffer_length, 0, false, false }
 
 static inline void slip_rx_state_reset(struct slip_rx_state *state)
 {
@@ -38,13 +37,12 @@ static inline void slip_rx_state_reset(struct slip_rx_state *state)
     state->frame_started = true;
 }
 
-
 enum slip_rx_status
 {
-    SLIP_RX_COMPLETE,       /**< @brief A complete packet with length > 0 has been received. */
-    SLIP_RX_IN_PROGRESS,    /**< @brief Receive is still in progress. */
-    SLIP_RX_BUFFER_LIMIT,   /**< @brief Receive buffer limit has been reached. */
-    SLIP_RX_ERROR,          /**< @brief An erroneous packet has been received. */
+    SLIP_RX_COMPLETE, /**< @brief A complete packet with length > 0 has been received. */
+    SLIP_RX_IN_PROGRESS, /**< @brief Receive is still in progress. */
+    SLIP_RX_BUFFER_LIMIT, /**< @brief Receive buffer limit has been reached. */
+    SLIP_RX_ERROR, /**< @brief An erroneous packet has been received. */
 };
 
 /**
@@ -80,5 +78,7 @@ typedef int (*slip_transport_tx_fn)(uint8_t c, void *arg);
  *
  * @return 0 on success, otherwise an error code as returned by @p transport_tx_fn.
  */
-int slip_tx(slip_transport_tx_fn transport_tx_fn, void *transport_tx_arg,
-            const uint8_t *packet, size_t packet_len);
+int slip_tx(slip_transport_tx_fn transport_tx_fn,
+            void *transport_tx_arg,
+            const uint8_t *packet,
+            size_t packet_len);

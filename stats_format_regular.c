@@ -40,54 +40,66 @@ void stats_format_finish_regular(enum format_type format)
 
 static void stats_print_section_header(const char *key, int indent_level)
 {
-    mctrl_print("%*s%s",
-                indent_level * INDENT_LEN, "", key);
+    mctrl_print("%*s%s", indent_level * INDENT_LEN, "", key);
 }
 
 static void stats_print_label(const char *key, int indent_level)
 {
     mctrl_print("%*s%-*s:",
-                indent_level * INDENT_LEN, "",
-                LABEL_LEN - (indent_level * INDENT_LEN), key);
+                indent_level * INDENT_LEN,
+                "",
+                LABEL_LEN - (indent_level * INDENT_LEN),
+                key);
 }
 
 void stats_print_signed(const char *key, int64_t value, int indent_level)
 {
     mctrl_print("%*s%-*s: %" PRId64,
-                indent_level * INDENT_LEN, "",
-                LABEL_LEN - (indent_level * INDENT_LEN), key,
+                indent_level * INDENT_LEN,
+                "",
+                LABEL_LEN - (indent_level * INDENT_LEN),
+                key,
                 value);
 }
 
 void stats_print_unsigned(const char *key, uint64_t value, int indent_level)
 {
     mctrl_print("%*s%-*s: %" PRIu64,
-                indent_level * INDENT_LEN, "",
-                LABEL_LEN - (indent_level * INDENT_LEN), key,
+                indent_level * INDENT_LEN,
+                "",
+                LABEL_LEN - (indent_level * INDENT_LEN),
+                key,
                 value);
 }
 
 void stats_print_hex(const char *key, int64_t value, int indent_level)
 {
     mctrl_print("%*s%-*s: %" PRIx64,
-                indent_level * INDENT_LEN, "",
-                LABEL_LEN - (indent_level * INDENT_LEN), key,
+                indent_level * INDENT_LEN,
+                "",
+                LABEL_LEN - (indent_level * INDENT_LEN),
+                key,
                 value);
 }
 
 void stats_print_0hex(const char *key, int64_t value, int indent_level, uint32_t len)
 {
     mctrl_print("%*s%-*s: 0x%0*" PRIx64,
-                indent_level * INDENT_LEN, "",
-                LABEL_LEN - (indent_level * INDENT_LEN), key,
-                len * 2, value);
+                indent_level * INDENT_LEN,
+                "",
+                LABEL_LEN - (indent_level * INDENT_LEN),
+                key,
+                len * 2,
+                value);
 }
 
 void stats_print_float(const char *key, float value, int indent_level)
 {
     mctrl_print("%*s%-*s: %f",
-                indent_level * INDENT_LEN, "",
-                LABEL_LEN - (indent_level * INDENT_LEN), key,
+                indent_level * INDENT_LEN,
+                "",
+                LABEL_LEN - (indent_level * INDENT_LEN),
+                key,
                 value);
 }
 
@@ -134,7 +146,6 @@ static bool print_udec(const char *key, const uint8_t *buf, uint32_t len)
     return result;
 }
 
-
 static bool print_hex(const char *key, const uint8_t *buf, uint32_t len)
 {
     uint64_t n = 0;
@@ -152,7 +163,6 @@ static bool print_hex(const char *key, const uint8_t *buf, uint32_t len)
 
     return result;
 }
-
 
 static bool print_0hex(const char *key, const uint8_t *buf, uint32_t len)
 {
@@ -253,8 +263,10 @@ static bool print_retries(const char *key, const uint8_t *buf, uint32_t len)
     for (int i = 0; i < APP_STATS_COUNT; i++)
     {
         uint32_t count = le32toh(retries->count[i]);
-        mctrl_print("\n    %-8d %-8u %u", i, count,
-            count ? (uint32_t)(le64toh(retries->sum[i]) / count) : 0);
+        mctrl_print("\n    %-8d %-8u %u",
+                    i,
+                    count,
+                    count ? (uint32_t)(le64toh(retries->sum[i]) / count) : 0);
     }
 
     return true;
@@ -277,7 +289,8 @@ static bool print_raw(const char *key, const uint8_t *buf, uint32_t len)
     mctrl_print("\n");
 
     stats_print_unsigned("Truncated by TBTT",
-                            le32toh(raw_stats->assignments_truncated_from_tbtt), 2);
+                         le32toh(raw_stats->assignments_truncated_from_tbtt),
+                         2);
     mctrl_print("\n");
     stats_print_unsigned("Invalid", le32toh(raw_stats->invalid_assignments), 2);
     mctrl_print("\n");
@@ -304,16 +317,20 @@ static bool print_calibration(const char *key, const uint8_t *buf, uint32_t len)
     mctrl_print("\n");
 
     stats_print_signed("Quiet calibration granted",
-                        le32toh(calib_stats->quiet_calibration_granted), 1);
+                       le32toh(calib_stats->quiet_calibration_granted),
+                       1);
     mctrl_print("\n");
     stats_print_signed("Quiet calibration rejected",
-                        le32toh(calib_stats->quiet_calibration_rejected), 1);
+                       le32toh(calib_stats->quiet_calibration_rejected),
+                       1);
     mctrl_print("\n");
     stats_print_signed("Quiet calibration cancelled",
-                        le32toh(calib_stats->quiet_calibration_cancelled), 1);
+                       le32toh(calib_stats->quiet_calibration_cancelled),
+                       1);
     mctrl_print("\n");
     stats_print_signed("Non-quiet calibration granted",
-                       le32toh(calib_stats->non_quiet_calibration_granted), 1);
+                       le32toh(calib_stats->non_quiet_calibration_granted),
+                       1);
     mctrl_print("\n");
     stats_print_signed("Calibration complete", le32toh(calib_stats->calibration_complete), 1);
 
@@ -333,7 +350,8 @@ static bool print_duty_cycle(const char *key, const uint8_t *buf, uint32_t len)
     stats_print_unsigned("Duty Cycle TX on (usec)", le64toh(duty_cycle_stats->total_t_air), 1);
     mctrl_print("\n");
     stats_print_unsigned("Duty Cycle TX off (blocked) (usec)",
-                        le64toh(duty_cycle_stats->total_t_off), 1);
+                         le64toh(duty_cycle_stats->total_t_off),
+                         1);
     mctrl_print("\n");
     stats_print_unsigned("Duty Cycle max time off (usec)", le64toh(duty_cycle_stats->max_t_off), 1);
     mctrl_print("\n");
@@ -344,41 +362,40 @@ static bool print_duty_cycle(const char *key, const uint8_t *buf, uint32_t len)
 
 static bool print_mac_state(const char *key, const uint8_t *buf, uint32_t len)
 {
-    uint64_t mac_state = le64toh(*(__force __le64*) buf);
+    uint64_t mac_state = le64toh(*(__force __le64 *)buf);
     stats_print_section_header(key, 0);
     mctrl_print("\n");
-    stats_print_signed("RX state",
-                       BMGET(mac_state, ENCODE_MAC_STATE_RX_STATE), 1);
+    stats_print_signed("RX state", BMGET(mac_state, ENCODE_MAC_STATE_RX_STATE), 1);
     mctrl_print("\n");
-    stats_print_signed("TX state",
-                       BMGET(mac_state, ENCODE_MAC_STATE_TX_STATE), 1);
+    stats_print_signed("TX state", BMGET(mac_state, ENCODE_MAC_STATE_TX_STATE), 1);
     mctrl_print("\n");
-    stats_print_signed("Channel config",
-                       BMGET(mac_state, ENCODE_MAC_STATE_CHANNEL_CONFIG), 1);
+    stats_print_signed("Channel config", BMGET(mac_state, ENCODE_MAC_STATE_CHANNEL_CONFIG), 1);
     mctrl_print("\n");
     stats_print_signed("Managed calibration state",
-                       BMGET(mac_state, ENCODE_MAC_STATE_MGD_CALIB_STATE), 1);
+                       BMGET(mac_state, ENCODE_MAC_STATE_MGD_CALIB_STATE),
+                       1);
     mctrl_print("\n");
-    stats_print_signed("Powersave enabled",
-                       BMGET(mac_state, ENCODE_MAC_STATE_PS_EN), 1);
+    stats_print_signed("Powersave enabled", BMGET(mac_state, ENCODE_MAC_STATE_PS_EN), 1);
     mctrl_print("\n");
     stats_print_signed("Dynamic powersave offload enabled",
-                       BMGET(mac_state, ENCODE_MAC_STATE_DYN_PS_OFFLOAD_EN), 1);
+                       BMGET(mac_state, ENCODE_MAC_STATE_DYN_PS_OFFLOAD_EN),
+                       1);
     mctrl_print("\n");
-    stats_print_signed("STA PS state",
-                       BMGET(mac_state, ENCODE_MAC_STATE_STA_PS_STATE), 1);
+    stats_print_signed("STA PS state", BMGET(mac_state, ENCODE_MAC_STATE_STA_PS_STATE), 1);
     mctrl_print("\n");
     stats_print_signed("Waiting on dynamic powersave timeout",
-                       BMGET(mac_state, ENCODE_MAC_STATE_WAITING_ON_DYN_PS), 1);
+                       BMGET(mac_state, ENCODE_MAC_STATE_WAITING_ON_DYN_PS),
+                       1);
     mctrl_print("\n");
-    stats_print_signed("TX blocked by host cmd",
-                       BMGET(mac_state, ENCODE_MAC_STATE_TX_BLOCKED), 1);
+    stats_print_signed("TX blocked by host cmd", BMGET(mac_state, ENCODE_MAC_STATE_TX_BLOCKED), 1);
     mctrl_print("\n");
     stats_print_signed("Waiting for medium sync",
-                       BMGET(mac_state, ENCODE_MAC_STATE_WAITING_MED_SYNC), 1);
+                       BMGET(mac_state, ENCODE_MAC_STATE_WAITING_MED_SYNC),
+                       1);
     mctrl_print("\n");
     stats_print_signed("Packets in QoS queues",
-                       BMGET(mac_state, ENCODE_MAC_STATE_N_PKTS_IN_QUEUES), 1);
+                       BMGET(mac_state, ENCODE_MAC_STATE_N_PKTS_IN_QUEUES),
+                       1);
 
     return true;
 }
@@ -431,32 +448,32 @@ void hexdump(const uint8_t *buf, uint32_t len)
 /**
  * Array of function pointers indexed by the TLV format key
  */
-static const struct format_table table = {
-    .format_func = {
-        [MORSE_STATS_FMT_DEC] = print_dec,
-        [MORSE_STATS_FMT_U_DEC] = print_udec,
-        [MORSE_STATS_FMT_HEX] = print_hex,
-        [MORSE_STATS_FMT_0_HEX] = print_0hex,
-        [MORSE_STATS_FMT_AMPDU_AGGREGATES] = print_ampdu_aggregates,
-        [MORSE_STATS_FMT_AMPDU_BITMAP] = print_ampdu_bitmap,
-        [MORSE_STATS_FMT_TXOP] =  print_txop,
-        [MORSE_STATS_FMT_PAGESET] = print_pageset,
-        [MORSE_STATS_FMT_RETRIES] = print_retries,
-        [MORSE_STATS_FMT_RAW] = print_raw,
-        [MORSE_STATS_FMT_CALIBRATION] = print_calibration,
-        [MORSE_STATS_FMT_DUTY_CYCLE] = print_duty_cycle,
-        [MORSE_STATS_FMT_MAC_STATE] = print_mac_state,
-        [MORSE_STATS_FMT_UMAC_LATENCY_HISTOGRAM] = print_umac_latency_histogram,
-        [MORSE_STATS_FMT_ARRAY_S16] = print_array_s16,
-        [MORSE_STATS_FMT_ARRAY_U16] = print_array_u16,
+static const struct format_table table = { .format_func = {
+                                               [MORSE_STATS_FMT_DEC] = print_dec,
+                                               [MORSE_STATS_FMT_U_DEC] = print_udec,
+                                               [MORSE_STATS_FMT_HEX] = print_hex,
+                                               [MORSE_STATS_FMT_0_HEX] = print_0hex,
+                                               [MORSE_STATS_FMT_AMPDU_AGGREGATES] =
+                                                   print_ampdu_aggregates,
+                                               [MORSE_STATS_FMT_AMPDU_BITMAP] = print_ampdu_bitmap,
+                                               [MORSE_STATS_FMT_TXOP] = print_txop,
+                                               [MORSE_STATS_FMT_PAGESET] = print_pageset,
+                                               [MORSE_STATS_FMT_RETRIES] = print_retries,
+                                               [MORSE_STATS_FMT_RAW] = print_raw,
+                                               [MORSE_STATS_FMT_CALIBRATION] = print_calibration,
+                                               [MORSE_STATS_FMT_DUTY_CYCLE] = print_duty_cycle,
+                                               [MORSE_STATS_FMT_MAC_STATE] = print_mac_state,
+                                               [MORSE_STATS_FMT_UMAC_LATENCY_HISTOGRAM] =
+                                                   print_umac_latency_histogram,
+                                               [MORSE_STATS_FMT_ARRAY_S16] = print_array_s16,
+                                               [MORSE_STATS_FMT_ARRAY_U16] = print_array_u16,
 
-        /* Add new function pointers above here */
-        /* [MORSE_STATS_NEW_TLV_FORMAT] = print_new_format */
-        [MORSE_STATS_FMT_LAST] = print_default,
-    }
-};
+                                               /* Add new function pointers above here */
+                                               /* [MORSE_STATS_NEW_TLV_FORMAT] = print_new_format */
+                                               [MORSE_STATS_FMT_LAST] = print_default,
+                                           } };
 
-const struct format_table* stats_format_get_formatter_table_regular(enum format_type format)
+const struct format_table *stats_format_get_formatter_table_regular(enum format_type format)
 {
     /* There are currently no differences in item formatting available */
     return &table;

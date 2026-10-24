@@ -20,7 +20,10 @@
 #include "channel.h"
 
 /** Max line length for a config file line */
-#define MAX_LINE_LENGTH     (255)
+#define MAX_LINE_LENGTH (255)
+
+/** Max value for standby command periods, in seconds (24 hours) */
+#define MAX_STANDBY_PERIOD_S (24 * 60 * 60)
 
 struct standby_config_parse_context
 {
@@ -34,7 +37,8 @@ struct standby_session_parse_context
     struct morse_cmd_req_set_channel *req;
 };
 
-static struct {
+static struct
+{
     struct arg_rex *command;
 } args;
 
@@ -44,38 +48,52 @@ static struct mm_argtable payload;
 static struct mm_argtable config;
 static struct mm_argtable store;
 
-static struct mm_argtable *subcmds[] =
-{
-    &enter, &exit_cmd, &payload, &config, &store
-};
+static struct mm_argtable *subcmds[] = { &enter, &exit_cmd, &payload, &config, &store };
 
-static struct {
+static struct
+{
     struct arg_file *session_dir;
 } enter_args;
 
-static struct {
+static struct
+{
     struct arg_lit *json_format;
 } exit_args;
 
-static struct {
+static struct
+{
     struct arg_str *data;
 } payload_args;
 
-static struct {
+static struct
+{
     struct arg_file *file;
 } config_args;
 
-static struct {
+static struct
+{
     struct arg_rex *bssid;
     struct arg_file *dir;
 } store_args;
 
 static int standby_get_cmd(const char str[])
 {
-    if (strcmp("enter", str) == 0) return MORSE_CMD_STANDBY_MODE_ENTER;
-    else if (strcmp("exit", str) == 0) return MORSE_CMD_STANDBY_MODE_EXIT;
-    else if (strcmp("config", str) == 0) return MORSE_CMD_STANDBY_MODE_SET_CONFIG_V4;
-    else if (strcmp("payload", str) == 0) return MORSE_CMD_STANDBY_MODE_SET_STATUS_PAYLOAD;
+    if (strcmp("enter", str) == 0)
+    {
+        return MORSE_CMD_STANDBY_MODE_ENTER;
+    }
+    else if (strcmp("exit", str) == 0)
+    {
+        return MORSE_CMD_STANDBY_MODE_EXIT;
+    }
+    else if (strcmp("config", str) == 0)
+    {
+        return MORSE_CMD_STANDBY_MODE_SET_CONFIG_V4;
+    }
+    else if (strcmp("payload", str) == 0)
+    {
+        return MORSE_CMD_STANDBY_MODE_SET_STATUS_PAYLOAD;
+    }
     else
     {
         return -1;
@@ -86,53 +104,85 @@ int standby_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
     if (mors->debug)
     {
-        MM_INIT_ARGTABLE(mm_args, "Control standby state and configuration",
-            args.command = arg_rex1(NULL, NULL, "(enter|exit|payload|config|store)",
-                "{enter|exit|config|payload|store}", 0, "Standby subcommand"));
+        MM_INIT_ARGTABLE(mm_args,
+                         "Control standby state and configuration",
+                         args.command = arg_rex1(NULL,
+                                                 NULL,
+                                                 "(enter|exit|payload|config|store)",
+                                                 "{enter|exit|config|payload|store}",
+                                                 0,
+                                                 "Standby subcommand"));
     }
     else
     {
-        MM_INIT_ARGTABLE(mm_args, "Control standby state and configuration",
-            args.command = arg_rex1(NULL, NULL, "(enter|exit|payload|config|store)",
-                "{enter|exit|config|payload}", 0, "Standby subcommand"));
+        MM_INIT_ARGTABLE(mm_args,
+                         "Control standby state and configuration",
+                         args.command = arg_rex1(NULL,
+                                                 NULL,
+                                                 "(enter|exit|payload|config|store)",
+                                                 "{enter|exit|config|payload}",
+                                                 0,
+                                                 "Standby subcommand"));
     }
     args.command->hdr.flag |= ARG_STOPPARSE;
 
-    MM_INIT_ARGTABLE(&enter, "Put the STA FW into standby mode",
-        enter_args.session_dir = arg_file0(NULL, NULL, "<session dir>",
-            "The full directory path for storing persistent sessions"),
+    MM_INIT_ARGTABLE(
+        &enter,
+        "Put the STA FW into standby mode",
+        enter_args.session_dir =
+            arg_file0(NULL,
+                      NULL,
+                      "<session dir>",
+                      "The full directory path for storing persistent sessions"),
         arg_rem(NULL, "Obtained from wpa_supplicant standby_config_dir configuration parameter"),
         arg_rem(NULL, "No longer required and is retained for backwards compatibility"));
 
-    MM_INIT_ARGTABLE(&exit_cmd, "Tell the firmware that the host is awake",
-                        arg_rem(NULL, "Firmware responds with one of the following reason codes"),
-                        arg_rem(NULL, "0 - none"),
-                        arg_rem(NULL, "1 - wake-up frame received"),
-                        arg_rem(NULL, "2 - association lost"),
-                        arg_rem(NULL, "3 - external input pin fired"),
-                        arg_rem(NULL, "4 - whitelisted packet received"),
-                        arg_rem(NULL, "5 - TCP connection lost"),
-                        arg_rem(NULL, "6 - HW scan not enabled"),
-                        arg_rem(NULL, "7 - HW scan failed to start"),
-                        arg_rem(NULL, "8 - Server connection lost"),
-                        arg_rem(NULL, "A message is printed in the following format."),
-                        arg_rem(NULL, "Standby mode exited with reason <code> - <description>"),
+    MM_INIT_ARGTABLE(
+        &exit_cmd,
+        "Tell the firmware that the host is awake",
+        arg_rem(NULL, "Firmware responds with one of the following reason codes"),
+        arg_rem(NULL, "0 - none"),
+        arg_rem(NULL, "1 - wake-up frame received"),
+        arg_rem(NULL, "2 - association lost"),
+        arg_rem(NULL, "3 - external input pin fired"),
+        arg_rem(NULL, "4 - whitelisted packet received"),
+        arg_rem(NULL, "5 - TCP connection lost"),
+        arg_rem(NULL, "6 - HW scan not enabled"),
+        arg_rem(NULL, "7 - HW scan failed to start"),
+        arg_rem(NULL, "8 - Server connection lost"),
+        arg_rem(NULL, "A message is printed in the following format."),
+        arg_rem(NULL, "Standby mode exited with reason <code> - <description>"),
         exit_args.json_format = arg_lit0("j", "json", "Print the exit message in JSON format"));
 
-    MM_INIT_ARGTABLE(&payload, "Data to append to standby status frames",
-        payload_args.data = arg_str1(NULL, NULL, "<hex string>",
-            "Hex string of user data to append to standby status frames"));
+    MM_INIT_ARGTABLE(
+        &payload,
+        "Data to append to standby status frames",
+        payload_args.data = arg_str1(NULL,
+                                     NULL,
+                                     "<hex string>",
+                                     "Hex string of user data to append to standby status frames"));
 
-    MM_INIT_ARGTABLE(&config, "Configure standby mode",
-        config_args.file = arg_file1(NULL, NULL, "<config file>",
-            "Path to file containing standby mode configuration parameters"));
+    MM_INIT_ARGTABLE(&config,
+                     "Configure standby mode",
+                     config_args.file = arg_file1(
+                         NULL,
+                         NULL,
+                         "<config file>",
+                         "Path to file containing standby mode configuration parameters"));
 
-    MM_INIT_ARGTABLE(&store,
+    MM_INIT_ARGTABLE(
+        &store,
         "Store session information when associated (internal use only)",
-            store_args.bssid = arg_rex1("b", NULL, MAC_CMD_REGEX,
-                "<BSSID MAC Address>", ARG_REX_ICASE, "Association BSSID"),
-            store_args.dir = arg_file1("d", NULL, "<dir>",
-                "The full directory path for storing persistent sessions"));
+        store_args.bssid = arg_rex1("b",
+                                    NULL,
+                                    MAC_CMD_REGEX,
+                                    "<BSSID MAC Address>",
+                                    ARG_REX_ICASE,
+                                    "Association BSSID"),
+        store_args.dir = arg_file1("d",
+                                   NULL,
+                                   "<dir>",
+                                   "The full directory path for storing persistent sessions"));
 
     return 0;
 }
@@ -168,7 +218,9 @@ static int configure_host_control(struct morsectrl *mors, int param_id, int32_t 
     req->value = val;
 
     ret = morsectrl_send_command(mors->transport,
-        MORSE_CMD_ID_GET_SET_GENERIC_PARAM, req_tbuff, rsp_tbuff);
+                                 MORSE_CMD_ID_GET_SET_GENERIC_PARAM,
+                                 req_tbuff,
+                                 rsp_tbuff);
     if (ret)
     {
         mctrl_err("Error %i while sending get-set command (param-id %i)\n", ret, param_id);
@@ -179,8 +231,10 @@ static int configure_host_control(struct morsectrl *mors, int param_id, int32_t 
     return ret;
 }
 
-static int parse_standby_config_keyval(struct morsectrl *mors, void *context, const char *key,
-                                    const char *val)
+static int parse_standby_config_keyval(struct morsectrl *mors,
+                                       void *context,
+                                       const char *key,
+                                       const char *val)
 {
     struct standby_config_parse_context *config = context;
     uint32_t temp;
@@ -198,12 +252,17 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
         {
             goto error;
         }
+        /* UINT32_MAX (-1) disables standby status notification packets */
+        if (temp != UINT32_MAX && temp > MAX_STANDBY_PERIOD_S)
+        {
+            goto error;
+        }
         config->set_cfg->notify_period_s = htole32(temp);
         return 0;
     }
     else if (strcmp("bss_inactivity_before_deep_sleep_s", key) == 0)
     {
-        if (str_to_uint32(val, &temp) < 0)
+        if (str_to_uint32_range(val, &temp, 0, MAX_STANDBY_PERIOD_S) < 0)
         {
             goto error;
         }
@@ -212,7 +271,7 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
     }
     else if (strcmp("deep_sleep_period_s", key) == 0)
     {
-        if (str_to_uint32(val, &temp) < 0)
+        if (str_to_uint32_range(val, &temp, 0, MAX_STANDBY_PERIOD_S) < 0)
         {
             goto error;
         }
@@ -243,12 +302,12 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
         {
             goto error;
         }
-        config->set_cfg->dst_port = htole16((uint16_t) temp);
+        config->set_cfg->dst_port = htole16((uint16_t)temp);
         return 0;
     }
     else if (strcmp("deep_sleep_increment_s", key) == 0)
     {
-        if (str_to_uint32(val, &temp) < 0)
+        if (str_to_uint32_range(val, &temp, 0, MAX_STANDBY_PERIOD_S) < 0)
         {
             goto error;
         }
@@ -257,7 +316,7 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
     }
     else if (strcmp("deep_sleep_max_s", key) == 0)
     {
-        if (str_to_uint32(val, &temp) < 0)
+        if (str_to_uint32_range(val, &temp, 0, MAX_STANDBY_PERIOD_S) < 0)
         {
             goto error;
         }
@@ -307,11 +366,10 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
         if (mors->debug)
         {
             mctrl_print("Host power off GPIO: %i%s\n",
-                temp_i32, temp_i32 >= 0 ? "" : " (disabled)");
+                        temp_i32,
+                        temp_i32 >= 0 ? "" : " (disabled)");
         }
-        int ret = configure_host_control(mors,
-            MORSE_CMD_PARAM_ID_HOST_PWR_OFF_GPIO,
-            temp_i32);
+        int ret = configure_host_control(mors, MORSE_CMD_PARAM_ID_HOST_PWR_OFF_GPIO, temp_i32);
         return ret;
     }
     else if (strcmp("host_power_off_pulse_ms", key) == 0)
@@ -324,9 +382,8 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
         {
             mctrl_print("Host power off pulse duration: %i ms\n", temp_i32);
         }
-        int ret = configure_host_control(mors,
-            MORSE_CMD_PARAM_ID_HOST_PWR_OFF_GPIO_PULSE_MS,
-            temp_i32);
+        int ret =
+            configure_host_control(mors, MORSE_CMD_PARAM_ID_HOST_PWR_OFF_GPIO_PULSE_MS, temp_i32);
         return ret;
     }
     else if (strcmp("host_power_on_pin", key) == 0)
@@ -337,12 +394,9 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
         }
         if (mors->debug)
         {
-            mctrl_print("Host power on GPIO: %i%s\n",
-                temp_i32, temp_i32 >= 0 ? "" : " (disabled)");
+            mctrl_print("Host power on GPIO: %i%s\n", temp_i32, temp_i32 >= 0 ? "" : " (disabled)");
         }
-        int ret = configure_host_control(mors,
-            MORSE_CMD_PARAM_ID_WAKE_ACTION_GPIO,
-            temp_i32);
+        int ret = configure_host_control(mors, MORSE_CMD_PARAM_ID_WAKE_ACTION_GPIO, temp_i32);
         return ret;
     }
     else if (strcmp("host_power_on_pulse_ms", key) == 0)
@@ -355,9 +409,8 @@ static int parse_standby_config_keyval(struct morsectrl *mors, void *context, co
         {
             mctrl_print("Host power on pulse duration: %i ms\n", temp_i32);
         }
-        int ret = configure_host_control(mors,
-            MORSE_CMD_PARAM_ID_WAKE_ACTION_GPIO_PULSE_MS,
-            temp_i32);
+        int ret =
+            configure_host_control(mors, MORSE_CMD_PARAM_ID_WAKE_ACTION_GPIO_PULSE_MS, temp_i32);
         return ret;
     }
     mctrl_err("Key is not a recognised parameter: %s\n", key);
@@ -368,8 +421,10 @@ error:
     return -1;
 }
 
-static int parse_standby_session_keyval(struct morsectrl *mors, void *context, const char *key,
-                                            const char *val)
+static int parse_standby_session_keyval(struct morsectrl *mors,
+                                        void *context,
+                                        const char *key,
+                                        const char *val)
 {
     struct standby_session_parse_context *ctx = context;
     uint32_t temp;
@@ -402,7 +457,7 @@ static int parse_standby_session_keyval(struct morsectrl *mors, void *context, c
         {
             goto error;
         }
-        ctx->req->op_bw_mhz = (uint8_t) temp;
+        ctx->req->op_bw_mhz = (uint8_t)temp;
         return 0;
     }
     else if (strcmp("pri_chan_bw", key) == 0)
@@ -411,7 +466,7 @@ static int parse_standby_session_keyval(struct morsectrl *mors, void *context, c
         {
             goto error;
         }
-        ctx->req->pri_bw_mhz = (uint8_t) temp;
+        ctx->req->pri_bw_mhz = (uint8_t)temp;
         return 0;
     }
     else if (strcmp("pri_1mhz_chan", key) == 0)
@@ -420,7 +475,7 @@ static int parse_standby_session_keyval(struct morsectrl *mors, void *context, c
         {
             goto error;
         }
-        ctx->req->pri_1mhz_chan_idx = (uint8_t) temp;
+        ctx->req->pri_1mhz_chan_idx = (uint8_t)temp;
         return 0;
     }
 
@@ -443,13 +498,11 @@ error:
  * @param context Context pointer for callback function
  * @return int 0 if successfully parsed, otherwise negative value
  */
-static int config_parse(struct morsectrl *mors, const char *conf_file,
-                        int (*keyval_process)(
-                                    struct morsectrl *mors,
-                                    void *context,
-                                    const char *key,
-                                    const char *val),
-                        void *context)
+static int config_parse(
+    struct morsectrl *mors,
+    const char *conf_file,
+    int (*keyval_process)(struct morsectrl *mors, void *context, const char *key, const char *val),
+    void *context)
 {
     int ret;
     FILE *cfg_file;
@@ -457,12 +510,16 @@ static int config_parse(struct morsectrl *mors, const char *conf_file,
     uint16_t line_num = 0;
 
     if (!conf_file || !keyval_process || is_dir(conf_file))
+    {
         return -1;
+    }
 
     cfg_file = fopen(conf_file, "r");
 
     if (cfg_file == NULL)
+    {
         return -1;
+    }
 
     while (fgets(line, MAX_LINE_LENGTH, cfg_file))
     {
@@ -471,13 +528,17 @@ static int config_parse(struct morsectrl *mors, const char *conf_file,
         line_num++;
 
         if (line[0] == '#' || line[0] == '\n' || line[0] == '\r')
+        {
             continue;
+        }
 
         key = strip(line);
         val = strchr(line, '=');
 
         if (val)
+        {
             *val++ = '\0';
+        }
 
         if (key && key[0] && val && val[0])
         {
@@ -500,8 +561,11 @@ static int config_parse(struct morsectrl *mors, const char *conf_file,
     return 0;
 }
 
-static int standby_session_store(struct morsectrl *mors, const char *ifname, const uint8_t *bssid,
-    const char *standby_session_dir, struct morse_cmd_resp_get_channel *rsp)
+static int standby_session_store(struct morsectrl *mors,
+                                 const char *ifname,
+                                 const uint8_t *bssid,
+                                 const char *standby_session_dir,
+                                 struct morse_cmd_resp_get_channel *rsp)
 {
     FILE *f;
     char dir[MORSE_FILENAME_LEN_MAX];
@@ -510,30 +574,29 @@ static int standby_session_store(struct morsectrl *mors, const char *ifname, con
 
     if (snprintf(dir, sizeof(dir), "%s", standby_session_dir) < 0)
     {
-        mctrl_err("%s: Failed to set dir name (%d)\n",
-                dir, errno);
+        mctrl_err("%s: Failed to set dir name (%d)\n", dir, errno);
         return -1;
     }
 
-    if (stat(dir, &buf) != 0) {
+    if (stat(dir, &buf) != 0)
+    {
         if (mkdir_path(dir) < 0)
         {
-            mctrl_err("%s: Failed to create %s (%d)\n",
-                    ifname, dir, errno);
+            mctrl_err("%s: Failed to create %s (%d)\n", ifname, dir, errno);
             return -1;
         }
     }
 
-    if (snprintf(fname, sizeof(fname), "%s/%s", dir, ifname) < 0) {
-        mctrl_err("%s: Failed to set file name (%d)\n",
-                ifname, errno);
+    if (snprintf(fname, sizeof(fname), "%s/%s", dir, ifname) < 0)
+    {
+        mctrl_err("%s: Failed to set file name (%d)\n", ifname, errno);
         return -1;
     }
 
     f = fopen(fname, "w");
-    if (!f) {
-        mctrl_err("%s: Failed to open %s\n",
-                ifname, fname);
+    if (!f)
+    {
+        mctrl_err("%s: Failed to open %s\n", ifname, fname);
         return -1;
     }
 
@@ -553,22 +616,19 @@ static int standby_session_store(struct morsectrl *mors, const char *ifname, con
     return 0;
 }
 
-static int standby_session_load(struct morsectrl *mors, const char *standby_session_dir,
-        uint8_t *bssid, struct morse_cmd_req_set_channel *req)
+static int standby_session_load(struct morsectrl *mors,
+                                const char *standby_session_dir,
+                                uint8_t *bssid,
+                                struct morse_cmd_req_set_channel *req)
 {
     const char *ifname = morsectrl_transport_get_ifname(mors->transport);
-    struct standby_session_parse_context context = {
-        .bssid = bssid,
-        .req = req
-    };
+    struct standby_session_parse_context context = { .bssid = bssid, .req = req };
 
     char session_path[MORSE_FILENAME_LEN_MAX];
 
-    if (snprintf(session_path, sizeof(session_path),
-                "%s/%s", standby_session_dir, ifname) < 0)
+    if (snprintf(session_path, sizeof(session_path), "%s/%s", standby_session_dir, ifname) < 0)
     {
-        mctrl_err("%s: Failed to set session path name (%d)\n",
-                ifname, errno);
+        mctrl_err("%s: Failed to set session path name (%d)\n", ifname, errno);
         return -1;
     }
 
@@ -585,8 +645,9 @@ err_parse:
 }
 
 static int process_standby_enter(struct morsectrl *mors,
-                                    struct morse_cmd_req_standby_mode *standby_cmd,
-                                    int argc, char *argv[])
+                                 struct morse_cmd_req_standby_mode *standby_cmd,
+                                 int argc,
+                                 char *argv[])
 {
     const char *standby_session_dir = NULL;
     int ret;
@@ -610,8 +671,8 @@ static int process_standby_enter(struct morsectrl *mors,
     }
 
     cmd_tbuff = morsectrl_transport_cmd_alloc(mors->transport, sizeof(*ch_cmd));
-    rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport,
-                    sizeof(struct morse_cmd_resp_set_channel));
+    rsp_tbuff =
+        morsectrl_transport_resp_alloc(mors->transport, sizeof(struct morse_cmd_resp_set_channel));
 
     if (!cmd_tbuff || !rsp_tbuff)
     {
@@ -623,8 +684,10 @@ static int process_standby_enter(struct morsectrl *mors,
     ch_cmd = TBUFF_TO_REQ(cmd_tbuff, struct morse_cmd_req_set_channel);
 
     /* load the saved standby parameters */
-    ret = standby_session_load(mors, standby_session_dir,
-                standby_cmd->enter.monitor_bssid.octet, ch_cmd);
+    ret = standby_session_load(mors,
+                               standby_session_dir,
+                               standby_cmd->enter.monitor_bssid.octet,
+                               ch_cmd);
     if (ret < 0)
     {
         mctrl_err("Failed to load session info\n");
@@ -646,8 +709,7 @@ static int process_standby_enter(struct morsectrl *mors,
     ch_cmd->is_off_channel = 0;
 
     /* Set the channel before we go to sleep */
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_CHANNEL,
-                                 cmd_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_CHANNEL, cmd_tbuff, rsp_tbuff);
     if (ret < 0)
     {
         mctrl_err("Failed to set channel info\n");
@@ -661,8 +723,7 @@ exit:
     return ret;
 }
 
-static int process_standby_exit(struct morsectrl *mors,
-                                    int argc, char *argv[])
+static int process_standby_exit(struct morsectrl *mors, int argc, char *argv[])
 {
     return mm_parse_argtable("standby exit", &exit_cmd, argc, argv);
 }
@@ -721,8 +782,10 @@ static int standby_store_session_cmd(struct morsectrl *mors, int argc, char *arg
 
     standby_session_dir = store_args.dir->filename[0];
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_GET_CHANNEL_FULL,
-                                 cmd_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_GET_CHANNEL_FULL,
+                                 cmd_tbuff,
+                                 rsp_tbuff);
     if (ret < 0)
     {
         standby_store_print_msg("failed to get channel info");
@@ -740,7 +803,7 @@ exit:
 }
 
 static int send_wake_filter_cmd(struct morsectrl *mors,
-                                    struct morse_cmd_standby_set_wake_filter *wake_cmd)
+                                struct morse_cmd_standby_set_wake_filter *wake_cmd)
 {
     int ret = -1;
     struct morsectrl_transport_buff *req_tbuff;
@@ -763,8 +826,7 @@ static int send_wake_filter_cmd(struct morsectrl *mors,
 
     memcpy(&req->set_filter, wake_cmd, sizeof(*wake_cmd));
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_STANDBY_MODE,
-        req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_STANDBY_MODE, req_tbuff, rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);
@@ -773,10 +835,12 @@ exit:
 }
 
 static int process_set_config_cmd(struct morsectrl *mors,
-                struct morse_cmd_req_standby_mode* req, int argc, char *argv[])
+                                  struct morse_cmd_req_standby_mode *req,
+                                  int argc,
+                                  char *argv[])
 {
     int ret;
-    struct morse_cmd_standby_set_wake_filter wake_filter = {0};
+    struct morse_cmd_standby_set_wake_filter wake_filter = { 0 };
     static struct morse_cmd_standby_set_config config_default = {
         .src_ip = 0,
         .dst_ip = 0,
@@ -798,10 +862,8 @@ static int process_set_config_cmd(struct morsectrl *mors,
 
     memcpy(&req->config, &config_default, sizeof(config_default));
 
-    struct standby_config_parse_context context = {
-        .filter_cfg = &wake_filter,
-        .set_cfg = &req->config
-    };
+    struct standby_config_parse_context context = { .filter_cfg = &wake_filter,
+                                                    .set_cfg = &req->config };
 
     if (config_parse(mors, config_args.file->filename[0], parse_standby_config_keyval, &context))
     {
@@ -818,8 +880,9 @@ static int process_set_config_cmd(struct morsectrl *mors,
     return 0;
 }
 
-static int process_set_status_payload(struct morse_cmd_req_standby_mode* req,
-                                      int argc, char *argv[])
+static int process_set_status_payload(struct morse_cmd_req_standby_mode *req,
+                                      int argc,
+                                      char *argv[])
 {
     uint32_t payload_len;
 
@@ -840,8 +903,9 @@ static int process_set_status_payload(struct morse_cmd_req_standby_mode* req,
     payload_len = (payload_len / 2);
     if (payload_len > MORSE_CMD_STANDBY_STATUS_FRAME_USER_PAYLOAD_MAX_LEN)
     {
-        mctrl_err("Supplied payload is too large: %d > %d\n", payload_len,
-            MORSE_CMD_STANDBY_WAKE_FRAME_USER_FILTER_MAX_LEN);
+        mctrl_err("Supplied payload is too large: %d > %d\n",
+                  payload_len,
+                  MORSE_CMD_STANDBY_WAKE_FRAME_USER_FILTER_MAX_LEN);
         return -1;
     }
 
@@ -861,27 +925,28 @@ static int process_set_status_payload(struct morse_cmd_req_standby_mode* req,
 
 static const char *standby_exit_reason_to_str(int reason)
 {
-    switch (reason) {
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_NONE:
-        return "none";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_WAKEUP_FRAME:
-        return "wake-up frame received";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_ASSOCIATE:
-        return "association lost";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_EXT_INPUT:
-        return "external input pin fired";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_WHITELIST_PKT:
-        return "whitelisted packet received";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_TCP_CONNECTION_LOST:
-        return "TCP connection lost";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_HW_SCAN_NOT_ENABLED:
-        return "HW scan not enabled";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_HW_SCAN_FAILED_TO_START:
-        return "HW scan failed to start";
-    case MORSE_CMD_STANDBY_MODE_EXIT_REASON_SERVER_CONNECTION_LOST:
-        return "Server connection lost";
-    default:
-        return "unknown";
+    switch (reason)
+    {
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_NONE:
+            return "none";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_WAKEUP_FRAME:
+            return "wake-up frame received";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_ASSOCIATE:
+            return "association lost";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_EXT_INPUT:
+            return "external input pin fired";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_WHITELIST_PKT:
+            return "whitelisted packet received";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_TCP_CONNECTION_LOST:
+            return "TCP connection lost";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_HW_SCAN_NOT_ENABLED:
+            return "HW scan not enabled";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_HW_SCAN_FAILED_TO_START:
+            return "HW scan failed to start";
+        case MORSE_CMD_STANDBY_MODE_EXIT_REASON_SERVER_CONNECTION_LOST:
+            return "Server connection lost";
+        default:
+            return "unknown";
     }
 }
 
@@ -928,10 +993,10 @@ int standby(struct morsectrl *mors, int argc, char *argv[])
             {
                 mctrl_print("Setting standby configuration:\n");
                 mctrl_print("  Deep sleep inactivity period: %d\n",
-                        req->config.bss_inactivity_before_deep_sleep_s);
+                            req->config.bss_inactivity_before_deep_sleep_s);
                 mctrl_print("  Deep_sleep period: %d\n", req->config.deep_sleep_period_s);
                 mctrl_print("  Deep sleep scan iterations: %d\n",
-                        req->config.deep_sleep_scan_iterations);
+                            req->config.deep_sleep_scan_iterations);
                 mctrl_print("  Notify period : %d\n", req->config.notify_period_s);
                 mctrl_print("  Dst port: %d\n", req->config.dst_port);
                 ipv4_addr_t dst_ip, src_ip;
@@ -940,8 +1005,7 @@ int standby(struct morsectrl *mors, int argc, char *argv[])
 
                 mctrl_print("  Dst ip: " IPSTR "\n", IP2STR(dst_ip.octet));
                 mctrl_print("  Src ip: " IPSTR "\n", IP2STR(src_ip.octet));
-                mctrl_print("  TX disassoc on host wake: %d\n",
-                            req->config.disassoc_on_wake);
+                mctrl_print("  TX disassoc on host wake: %d\n", req->config.disassoc_on_wake);
             }
 
             break;
@@ -977,8 +1041,7 @@ int standby(struct morsectrl *mors, int argc, char *argv[])
             break;
     }
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_STANDBY_MODE,
-        req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_STANDBY_MODE, req_tbuff, rsp_tbuff);
 
     if (req->cmd == htole32(MORSE_CMD_STANDBY_MODE_EXIT) && ret == 0)
     {
@@ -1001,8 +1064,9 @@ int standby(struct morsectrl *mors, int argc, char *argv[])
         }
         else
         {
-            mctrl_print("Standby mode exited with reason %u - %s\n", rsp->info.reason,
-                standby_exit_reason_to_str(rsp->info.reason));
+            mctrl_print("Standby mode exited with reason %u - %s\n",
+                        rsp->info.reason,
+                        standby_exit_reason_to_str(rsp->info.reason));
         }
     }
 

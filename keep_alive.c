@@ -22,9 +22,14 @@ static struct
 
 int keepalive_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
-    MM_INIT_ARGTABLE(mm_args, "Set the BSS max idle period",
-        args.idle_period = arg_int1(NULL, NULL, "<period>",
-            "BSS idle period (1000 TUs) after which a keepalive will be sent"),
+    MM_INIT_ARGTABLE(
+        mm_args,
+        "Set the BSS max idle period",
+        args.idle_period =
+            arg_int1(NULL,
+                     NULL,
+                     "<period>",
+                     "BSS idle period (1000 TUs) after which a keepalive will be sent"),
         args.dot11_spec = arg_lit0("a", NULL, "Interpret idle period as per IEEE802.11ah spec"));
     return 0;
 }
@@ -41,7 +46,9 @@ int keepalive(struct morsectrl *mors, int argc, char *argv[])
     rsp_tbuff = morsectrl_transport_resp_alloc(mors->transport, 0);
 
     if (!req_tbuff || !rsp_tbuff)
+    {
         goto exit;
+    }
 
     req = TBUFF_TO_REQ(req_tbuff, struct morse_cmd_req_set_keep_alive_offload);
 
@@ -49,8 +56,10 @@ int keepalive(struct morsectrl *mors, int argc, char *argv[])
 
     req->bss_max_idle_period = htole16(bss_max_idle_period);
 
-    ret = morsectrl_send_command(mors->transport, MORSE_CMD_ID_SET_KEEP_ALIVE_OFFLOAD,
-        req_tbuff, rsp_tbuff);
+    ret = morsectrl_send_command(mors->transport,
+                                 MORSE_CMD_ID_SET_KEEP_ALIVE_OFFLOAD,
+                                 req_tbuff,
+                                 rsp_tbuff);
 
 exit:
     morsectrl_transport_buff_free(req_tbuff);

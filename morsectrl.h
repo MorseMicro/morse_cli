@@ -11,27 +11,30 @@
 
 #define MORSE_ARRAY_SIZE(array) (sizeof((array)) / sizeof((array[0])))
 
-#define MORSE_OK 0
-#define MORSE_ARG_ERR 1
-#define MORSE_CMD_ERR 2
+#define MORSE_OK                0
+#define MORSE_ARG_ERR           1
+#define MORSE_CMD_ERR           2
 
 typedef struct statistics_offchip_data offchip_stats_t; /* typedef reqd for circular definition */
 
-struct morsectrl {
+struct morsectrl
+{
     bool debug;
     struct morsectrl_transport *transport;
     offchip_stats_t *stats;
     size_t n_stats;
 };
 
-enum mm_intr_requirements {
+enum mm_intr_requirements
+{
     /** Indicates that for this command a network interface is not required */
     MM_INTF_NOT_REQUIRED = false,
     /** Indicates that for this command a network interface is required */
     MM_INTF_REQUIRED = true
 };
 
-enum mm_direct_chip_support {
+enum mm_direct_chip_support
+{
     /** Indicates that this command does not support direct to chip communication */
     MM_DIRECT_CHIP_NOT_SUPPORTED = false,
     /** Indicates that this command supports direct to chip communication */
@@ -73,31 +76,44 @@ struct MM_CLI_HANDLER_ALIGN command_handler
     struct mm_argtable args;
 };
 
-#define __MM_CLI_HANDLER(\
-    command, command_func, _is_intf_cmd, _direct_chip_supported_cmd, deprecated, custom_help) \
-    int command##_init(struct morsectrl *mors, struct mm_argtable *mmargs); \
-    __attribute__((section("cli_handlers"))) MM_CLI_HANDLER_ALIGN \
-    struct command_handler command##_cli_handler = { \
-        #command, \
-        command##_init, \
-        command_func, \
-        command##_help, \
-        _is_intf_cmd, \
-        _direct_chip_supported_cmd, \
-        deprecated, \
-        custom_help }
+#define __MM_CLI_HANDLER(command,                                                               \
+                         command_func,                                                          \
+                         _is_intf_cmd,                                                          \
+                         _direct_chip_supported_cmd,                                            \
+                         deprecated,                                                            \
+                         custom_help)                                                           \
+    int command##_init(struct morsectrl *mors, struct mm_argtable *mmargs);                     \
+    __attribute__((section(                                                                     \
+        "cli_handlers"))) MM_CLI_HANDLER_ALIGN struct command_handler command##_cli_handler = { \
+        #command,       command##_init, command_func,                                           \
+        command##_help, _is_intf_cmd,   _direct_chip_supported_cmd,                             \
+        deprecated,     custom_help                                                             \
+    }
 
-#define _MM_CLI_HANDLER( \
-    command, command_func, _is_intf_cmd, _direct_chip_supported_cmd, deprecated, custom_help) \
-    int command##_help(void) { return 0; } \
-    __MM_CLI_HANDLER(command, command_func, _is_intf_cmd, \
-        _direct_chip_supported_cmd, deprecated, custom_help)
+#define _MM_CLI_HANDLER(command,                    \
+                        command_func,               \
+                        _is_intf_cmd,               \
+                        _direct_chip_supported_cmd, \
+                        deprecated,                 \
+                        custom_help)                \
+    int command##_help(void)                        \
+    {                                               \
+        return 0;                                   \
+    }                                               \
+    __MM_CLI_HANDLER(command,                       \
+                     command_func,                  \
+                     _is_intf_cmd,                  \
+                     _direct_chip_supported_cmd,    \
+                     deprecated,                    \
+                     custom_help)
 
 #define MM_CLI_HANDLER(command, _is_intf_cmd, _direct_chip_supported_cmd) \
     _MM_CLI_HANDLER(command, command, _is_intf_cmd, _direct_chip_supported_cmd, false, false)
 
-#define MM_CLI_HANDLER_CUSTOM_FUNC(\
-    command, command_func, _is_intf_cmd, _direct_chip_supported_cmd) \
+#define MM_CLI_HANDLER_CUSTOM_FUNC(command,                    \
+                                   command_func,               \
+                                   _is_intf_cmd,               \
+                                   _direct_chip_supported_cmd) \
     _MM_CLI_HANDLER(command, command_func, _is_intf_cmd, _direct_chip_supported_cmd, false, false)
 
 #define MM_CLI_HANDLER_DEPRECATED(command, _is_intf_cmd, _direct_chip_supported_cmd) \

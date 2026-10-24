@@ -19,7 +19,7 @@
 
 #include "utilities.h"
 
-int str_to_ip(const char* s, ipv4_addr_t* out)
+int str_to_ip(const char *s, ipv4_addr_t *out)
 {
     uint32_t addr;
     int ret = inet_pton(AF_INET, s, &addr);
@@ -35,7 +35,7 @@ int str_to_ip(const char* s, ipv4_addr_t* out)
 
 bool check_string_is_int(const char *str)
 {
-    if (*str == '-' && *(str+1) != '\0')
+    if (*str == '-' && *(str + 1) != '\0')
     {
         str++;
     }
@@ -55,7 +55,7 @@ int str_to_uint16(const char *str, uint16_t *val)
     uint32_t local;
     int ret = str_to_uint32(str, &local);
 
-    *val = (uint16_t) local;
+    *val = (uint16_t)local;
 
     return ret;
 }
@@ -65,7 +65,7 @@ int str_to_int8(const char *str, int8_t *val)
     int32_t local;
     int ret = str_to_int32(str, &local);
 
-    *val = (int8_t) local;
+    *val = (int8_t)local;
 
     return ret;
 }
@@ -75,7 +75,7 @@ int str_to_int8_range(const char *str, int8_t *val, const int8_t min, const int8
     int32_t local;
     int ret = str_to_int32_range(str, &local, min, max);
 
-    *val = (int8_t) local;
+    *val = (int8_t)local;
 
     return ret;
 }
@@ -85,7 +85,7 @@ int str_to_uint8(const char *str, uint8_t *val)
     uint32_t local;
     int ret = str_to_uint32(str, &local);
 
-    *val = (uint8_t) local;
+    *val = (uint8_t)local;
 
     return ret;
 }
@@ -95,7 +95,7 @@ int str_to_uint8_range(const char *str, uint8_t *val, const uint8_t min, const u
     uint32_t local;
     int ret = str_to_uint32_range(str, &local, min, max);
 
-    *val = (uint8_t) local;
+    *val = (uint8_t)local;
 
     return ret;
 }
@@ -105,7 +105,7 @@ int str_to_uint16_range(const char *str, uint16_t *val, const uint16_t min, cons
     uint32_t local;
     int ret = str_to_uint32_range(str, &local, min, max);
 
-    *val = (uint16_t) local;
+    *val = (uint16_t)local;
 
     return ret;
 }
@@ -116,7 +116,9 @@ int str_to_int32(const char *str, int32_t *val)
     *val = strtol(str, &endptr, 0);
 
     if (endptr != str + strlen(str))
+    {
         return -1;
+    }
     return 0;
 }
 
@@ -126,7 +128,9 @@ int str_to_uint32(const char *str, uint32_t *val)
     *val = strtoul(str, &endptr, 0);
 
     if (endptr != str + strlen(str))
+    {
         return -1;
+    }
     return 0;
 }
 
@@ -136,7 +140,9 @@ int str_to_int32_range(const char *str, int32_t *val, const int32_t min, const i
     *val = strtol(str, &endptr, 0);
 
     if ((endptr != str + strlen(str)) || (*val < min) || (*val > max))
+    {
         return -1;
+    }
     return 0;
 }
 
@@ -146,7 +152,9 @@ int str_to_uint32_range(const char *str, uint32_t *val, const uint32_t min, cons
     *val = strtoul(str, &endptr, 0);
 
     if ((endptr != str + strlen(str)) || (*val < min) || (*val > max))
+    {
         return -1;
+    }
     return 0;
 }
 
@@ -156,18 +164,26 @@ int str_to_uint64(const char *str, uint64_t *val)
     *val = strtoull(str, &endptr, 0);
 
     if (endptr != str + strlen(str))
+    {
         return -1;
+    }
     return 0;
 }
 
 static int hex2num(char c)
 {
     if (c >= '0' && c <= '9')
+    {
         return c - '0';
+    }
     if (c >= 'a' && c <= 'f')
+    {
         return c - 'a' + 10;
+    }
     if (c >= 'A' && c <= 'F')
+    {
         return c - 'A' + 10;
+    }
 
     return -1;
 }
@@ -178,19 +194,23 @@ static int hex2byte(const char *hex)
 
     a = hex2num(*hex++);
     if (a < 0)
+    {
         return -1;
+    }
     b = hex2num(*hex++);
     if (b < 0)
+    {
         return -1;
+    }
 
     return (a << 4) | b;
 }
 
 uint32_t popcount(uint32_t x)
 {
-    x  = x - ((x >> 1) & 0x55555555);
-    x  = (x & 0x33333333) + ((x >> 2) & 0x33333333);
-    x  = x + (x >> 4);
+    x = x - ((x >> 1) & 0x55555555);
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
+    x = x + (x >> 4);
     x &= 0xF0F0F0F;
     return (x * 0x01010101) >> 24;
 }
@@ -206,12 +226,30 @@ int32_t ctz(uint32_t x)
 
     x &= ~x + 1;
 
-    if (x) c--;
-    if (x & 0x0000FFFF) c -= 16;
-    if (x & 0x00FF00FF) c -= 8;
-    if (x & 0x0F0F0F0F) c -= 4;
-    if (x & 0x33333333) c -= 2;
-    if (x & 0x55555555) c -= 1;
+    if (x)
+    {
+        c--;
+    }
+    if (x & 0x0000FFFF)
+    {
+        c -= 16;
+    }
+    if (x & 0x00FF00FF)
+    {
+        c -= 8;
+    }
+    if (x & 0x0F0F0F0F)
+    {
+        c -= 4;
+    }
+    if (x & 0x33333333)
+    {
+        c -= 2;
+    }
+    if (x & 0x55555555)
+    {
+        c -= 1;
+    }
 
     return c;
 }
@@ -227,7 +265,9 @@ int hexstr2bin(const char *hex, uint8_t *buf, size_t len)
     {
         a = hex2byte(ipos);
         if (a < 0)
+        {
             return -1;
+        }
         *opos++ = a;
         ipos += 2;
     }
@@ -253,7 +293,9 @@ int hexstr2uint32_arr(const char *hex, __le32 *buf, size_t len)
         {
             tmp = hex2byte(ipos);
             if (tmp < 0)
+            {
                 return -1;
+            }
             a = a << 8 | tmp;
             ipos += 2;
         }
@@ -271,28 +313,14 @@ void tolower_str(char *str)
     }
 }
 
-#define MAX_EXPR_WIDTH  10
-#define NUMBER_OF_EXPR  6
+#define MAX_EXPR_WIDTH 10
+#define NUMBER_OF_EXPR 6
 
 int expression_to_int(const char *str)
 {
-    char FALSE_EXPR[NUMBER_OF_EXPR][MAX_EXPR_WIDTH] = {
-        "false",
-        "disable",
-        "no",
-        "f",
-        "n",
-        "0"
-    };
+    char FALSE_EXPR[NUMBER_OF_EXPR][MAX_EXPR_WIDTH] = { "false", "disable", "no", "f", "n", "0" };
 
-    char TRUE_EXPR[NUMBER_OF_EXPR][MAX_EXPR_WIDTH] = {
-        "true",
-        "enable",
-        "yes",
-        "t",
-        "y",
-        "1"
-    };
+    char TRUE_EXPR[NUMBER_OF_EXPR][MAX_EXPR_WIDTH] = { "true", "enable", "yes", "t", "y", "1" };
 
     for (int i = 0; i < NUMBER_OF_EXPR; i++)
     {
@@ -312,7 +340,9 @@ int expression_to_int(const char *str)
 char *strip(char *s)
 {
     if (!s)
+    {
         return s;
+    }
 
     char *start = s;
     char *end = s + strlen(s) - 1;
@@ -344,7 +374,9 @@ uint8_t crc7_gen(uint64_t number, uint8_t bit_count)
         {
             reg_val <<= 1;
             if (((octet_val ^ reg_val) & 0x80) > 0)
+            {
                 reg_val ^= 9;
+            }
 
             octet_val = (octet_val << 1) & 0xFF;
         }
@@ -361,7 +393,7 @@ uint16_t crc16_gen(uint8_t *buff, size_t len)
     uint32_t crc = 0;
     size_t bit_count = len * 8;
 
-    for (ii = 0; ii < len; ii ++)
+    for (ii = 0; ii < len; ii++)
     {
         /* Let's go from MSb first. */
         for (jj = 7; jj >= 0; jj--)
@@ -372,10 +404,14 @@ uint16_t crc16_gen(uint8_t *buff, size_t len)
             crc = (crc << 1) | val;
             bit_count -= 1;
             if (bit_count == 0)
+            {
                 break;
+            }
         }
         if (bit_count == 0)
+        {
             break;
+        }
     }
 
     return (crc & 0xFFFF);
@@ -386,7 +422,9 @@ bool crc16_check(uint8_t *buff, size_t len, uint16_t crc16)
     uint16_t buff_crc16;
 
     if (!buff)
+    {
         return false;
+    }
 
     buff_crc16 = crc16_gen(buff, len);
 
@@ -398,7 +436,9 @@ size_t get_file_size(FILE *infile)
     struct stat file_stats;
 
     if (!fstat(fileno(infile), &file_stats))
+    {
         return file_stats.st_size;
+    }
 
     return -1;
 }
@@ -470,17 +510,25 @@ int mkdir_path(const char *dir)
     snprintf(tmp, sizeof(tmp), "%s", dir);
     len = strlen(tmp);
     if (tmp[len - 1] == '/')
+    {
         tmp[len - 1] = 0;
-    for (p = tmp + 1; *p; p++) {
-        if (*p == '/') {
+    }
+    for (p = tmp + 1; *p; p++)
+    {
+        if (*p == '/')
+        {
             *p = 0;
             if ((_mkdir(tmp) != 0) && (errno != EEXIST))
+            {
                 return errno;
+            }
             *p = '/';
         }
     }
     if ((_mkdir(tmp) != 0) && (errno != EEXIST))
+    {
         return -1;
+    }
 
     return 0;
 }
@@ -515,7 +563,6 @@ bool is_dir(const char *path)
     return false;
 }
 
-
 static void mctrl_set_stream(FILE **old_stream, FILE *new_stream)
 {
     if (new_stream == NULL)
@@ -537,6 +584,7 @@ static void mctrl_set_stream(FILE **old_stream, FILE *new_stream)
 }
 
 static FILE *mctrl_stdout = NULL;
+
 void mctrl_print_set_stream(FILE *outfile)
 {
     mctrl_set_stream(&mctrl_stdout, outfile);
@@ -547,12 +595,12 @@ FILE *mctrl_print_get_stream(void)
     return mctrl_stdout == NULL ? stdout : mctrl_stdout;
 }
 
-void mctrl_vprint(const char* format, va_list args)
+void mctrl_vprint(const char *format, va_list args)
 {
     vfprintf(mctrl_print_get_stream(), format, args);
 }
 
-void mctrl_print(const char* format, ...)
+void mctrl_print(const char *format, ...)
 {
     va_list args;
     va_start(args, format);
@@ -561,6 +609,7 @@ void mctrl_print(const char* format, ...)
 }
 
 static FILE *mctrl_stderr = NULL;
+
 void mctrl_err_set_stream(FILE *outfile)
 {
     mctrl_set_stream(&mctrl_stderr, outfile);
@@ -571,12 +620,12 @@ FILE *mctrl_err_get_stream(void)
     return mctrl_stderr == NULL ? stderr : mctrl_stderr;
 }
 
-void mctrl_verr(const char* format, va_list args)
+void mctrl_verr(const char *format, va_list args)
 {
     vfprintf(mctrl_err_get_stream(), format, args);
 }
 
-void mctrl_err(const char* format, ...)
+void mctrl_err(const char *format, ...)
 {
     va_list args;
     va_start(args, format);

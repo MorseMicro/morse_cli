@@ -21,11 +21,11 @@
 #endif
 #endif
 
-#define MM610X_CPU_SOFT_RESET_ADDR      (0x10054094)
-#define MM610X_CPU_SOFT_RESET_VAL       (0xF)
-#define MM610X_CPU_SOFT_UNRESET_VAL     (0xE)
+#define MM610X_CPU_SOFT_RESET_ADDR  (0x10054094)
+#define MM610X_CPU_SOFT_RESET_VAL   (0xF)
+#define MM610X_CPU_SOFT_UNRESET_VAL (0xE)
 
-#define RESET_TIME_MS                   (50)
+#define RESET_TIME_MS               (50)
 
 static struct
 {
@@ -84,13 +84,18 @@ int reset_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 #ifndef MORSE_WIN_BUILD
     if (!morsectrl_transport_has_reset(mors->transport))
     {
-        MM_INIT_ARGTABLE(mm_args, "Send reset signal over RPi GPIO pin",
-            args.softreset, args.gpio, args.usbreset);
+        MM_INIT_ARGTABLE(mm_args,
+                         "Send reset signal over RPi GPIO pin",
+                         args.softreset,
+                         args.gpio,
+                         args.usbreset);
     }
     else
     {
-        MM_INIT_ARGTABLE(mm_args, "Send reset signal over libmpsse GPIO pin",
-            args.softreset, args.usbreset);
+        MM_INIT_ARGTABLE(mm_args,
+                         "Send reset signal over libmpsse GPIO pin",
+                         args.softreset,
+                         args.usbreset);
     }
 #else
     MM_INIT_ARGTABLE(mm_args, "Send soft reset signal", args.softreset);
@@ -152,7 +157,6 @@ int reset(struct morsectrl *mors, int argc, char *argv[])
 
         ret = morsectrl_reset(mors->transport, reset_gpio);
     }
-
 
 exit:
     return ret;
