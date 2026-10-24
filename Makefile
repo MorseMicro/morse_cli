@@ -14,7 +14,7 @@ Q = @
 endif
 
 
-override MORSECTRL_VERSION_STRING = "rel_mm6108_2_2_2_2026_Sep_23"
+override MORSECTRL_VERSION_STRING = "rel_mm8108_2_2_3_2026_Oct_13"
 DEFAULT_INTERFACE_NAME ?= "wlan0"
 PKG_CONFIG ?= pkg-config
 
