@@ -23,7 +23,8 @@ enum band_field
     BAND_FIELD_START,
     BAND_FIELD_END,
     BAND_FIELD_GAIN,
-    BAND_FIELD_ANTENNA,
+    BAND_FIELD_TX_ANTENNA,
+    BAND_FIELD_RX_ANTENNA,
     BAND_NUM_FIELDS,
 };
 
@@ -33,18 +34,19 @@ enum band_field
 /** Most digits in a frequency in kHz, as many as UINT32_MAX has. */
 #define KHZ_MAX_DIGITS (10)
 
-/** Longest -b value: two 10-digit frequencies, a gain and an antenna, with the commas. */
+/** Longest -b value: two 10-digit frequencies, a gain and two antennas, with the commas. */
 #define BAND_MAX_LEN (32)
 
 /** Room for the TLVs of an ANTENNA_CONFIG GET response. */
 #define ANTENNA_CONFIG_RESP_TLV_ROOM (1024)
 
-/** Width of the label column in "In use" and "BCF TX gains", e.g. "Antenna:". */
+/** Width of the label column in "In use" and "BCF Tx gains", e.g. "TX antenna:". */
 #define LABEL_WIDTH (20)
 
-/** Widths of the band table columns, in characters. Antenna is last and is not padded. */
+/** Widths of the band table columns, in characters. RX is last and is not padded. */
 #define BAND_COL_FREQ_RANGE_WIDTH (20)
 #define BAND_COL_GAIN_WIDTH       (11)
+#define BAND_COL_TX_WIDTH         (4)
 
 /** Room for a band's frequency range text, e.g. "4294967295-4294967295 kHz". */
 #define BAND_FREQ_RANGE_TEXT_LEN (32)
@@ -172,13 +174,13 @@ static int parse_gain(const char *str, int n, int8_t *qdbi)
 /**
  * @brief Convert a -b value into a BAND TLV value.
  *
- * @param str   "<start_khz>,<end_khz>,<gain_dbi>,<antenna>". The antenna is required; start,
- *              end and gain can be left empty. An empty start or end leaves that end of the
- *              range open. The antenna is used for both TX and RX.
+ * @param str   "<start_khz>,<end_khz>,<gain_dbi>,<tx_antenna>,<rx_antenna>". Every field is
+ *              optional and trailing commas can be left out. An empty start or end leaves that
+ *              end of the range open.
  * @param n     Band number for errors, 1 for the first band.
  * @param band  Out, filled on success, little-endian.
  * @return 0 on success, -EINVAL for a field that does not parse, too many fields, a band that
- *         starts after it ends, or a band with no antenna.
+ *         starts after it ends, a band that sets nothing, or a gain without a TX antenna.
  */
 static int parse_band(const char *str, int n, struct morse_cmd_antenna_config_band *band)
 {
@@ -230,18 +232,33 @@ static int parse_band(const char *str, int n, struct morse_cmd_antenna_config_ba
         }
         band->fields |= MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_GAIN;
     }
-    if (!field_is_set(field[BAND_FIELD_ANTENNA]))
+    if (field_is_set(field[BAND_FIELD_TX_ANTENNA]))
     {
-        mctrl_err("Band %d has no antenna\n", n);
+        if (parse_antenna(field[BAND_FIELD_TX_ANTENNA], n, &band->tx_antenna))
+        {
+            return -EINVAL;
+        }
+        band->fields |= MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_TX_ANTENNA;
+    }
+    if (field_is_set(field[BAND_FIELD_RX_ANTENNA]))
+    {
+        if (parse_antenna(field[BAND_FIELD_RX_ANTENNA], n, &band->rx_antenna))
+        {
+            return -EINVAL;
+        }
+        band->fields |= MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_RX_ANTENNA;
+    }
+    if (band->fields == 0)
+    {
+        mctrl_err("Band %d sets nothing\n", n);
         return -EINVAL;
     }
-    if (parse_antenna(field[BAND_FIELD_ANTENNA], n, &band->tx_antenna))
+    if ((band->fields & MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_GAIN) &&
+        !(band->fields & MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_TX_ANTENNA))
     {
+        mctrl_err("Band %d sets a gain without a TX antenna\n", n);
         return -EINVAL;
     }
-    band->rx_antenna = band->tx_antenna;
-    band->fields |= MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_TX_ANTENNA |
-                    MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_RX_ANTENNA;
 
     band->start_khz = htole32(start);
     band->end_khz = htole32(end);
@@ -251,7 +268,7 @@ static int parse_band(const char *str, int n, struct morse_cmd_antenna_config_ba
 int antenna_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
     MM_INIT_ARGTABLE(mm_args,
-                     "Get (default) or configure the antenna and its declared gain",
+                     "Get (default) or configure the antennas and their declared gain",
                      args.command = arg_rex0(NULL,
                                              NULL,
                                              "(set|clear)",
@@ -262,26 +279,27 @@ int antenna_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 
     MM_INIT_ARGTABLE(
         &set_cmd,
-        "Override the BCF antenna and gain by frequency band",
+        "Override the BCF antennas and gain by frequency band",
         set_args.bands = arg_rexn("b",
                                   "band",
                                   "[-.,0-9]+",
-                                  "<start kHz>,<end kHz>,<TX gain dBi>,<antenna>",
+                                  "<start kHz>,<end kHz>,<TX gain dBi>,<TX antenna>,<RX antenna>",
                                   1,
                                   MORSE_CMD_ANTENNA_CONFIG_MAX_BANDS,
                                   0,
-                                  "Antenna and gain for a frequency range."),
+                                  "Override for a band (frequency range)."),
         arg_rem(NULL, "Up to " STR(MORSE_CMD_ANTENNA_CONFIG_MAX_BANDS) " bands can be specified."),
         arg_rem(NULL, "The first band matching the centre frequency is applied."),
         arg_rem(NULL, "If no band is matched, the BCF is applied."),
-        arg_rem(NULL, "The antenna is required. Start, end and TX gain can be left empty."),
+        arg_rem(NULL, "Every field is optional. Trailing commas can be omitted."),
         arg_rem(NULL, "An empty start or end leaves that end of the range open."),
         arg_rem(NULL, "Start and end are from " STR(MIN_FREQ_KHZ) " to " STR(MAX_FREQ_KHZ) " kHz."),
-        arg_rem(NULL, "An empty TX gain uses the BCF's gain for the antenna."),
+        arg_rem(NULL, "An empty gain, TX or RX antenna leaves the BCF's in use."),
+        arg_rem(NULL, "A gain needs a TX antenna."),
         arg_rem(NULL, "TX gain: -32 to 31.75 dBi, in steps of 0.25."),
-        arg_rem(NULL, "Antenna: 1-" STR(MORSE_CMD_ANTENNA_CONFIG_MAX_ANTENNAS) "."),
-        arg_rem(NULL, "Example, TX gain and antenna: -b 902000,928000,2.25,1"),
-        arg_rem(NULL, "Example, antenna only: -b ,,,2"));
+        arg_rem(NULL, "Antennas: 1-" STR(MORSE_CMD_ANTENNA_CONFIG_MAX_ANTENNAS) "."),
+        arg_rem(NULL, "Example, TX gain and TX antenna: -b 902000,928000,2.25,1"),
+        arg_rem(NULL, "Example, TX and RX antenna only: -b ,,,1,2"));
 
     MM_INIT_ARGTABLE(&clear_cmd, "Remove the band overrides and use the BCF values");
     return 0;
@@ -370,7 +388,7 @@ static void print_bcf_gains(const uint8_t *buf, size_t len)
     uint16_t vlen;
     bool any = false;
 
-    mctrl_print("BCF TX gains:\n");
+    mctrl_print("BCF Tx gains:\n");
     while (next_tlv(buf, len, &off, &tag, &value, &vlen))
     {
         struct morse_cmd_antenna_config_bcf_gain gain;
@@ -388,6 +406,19 @@ static void print_bcf_gains(const uint8_t *buf, size_t len)
     if (!any)
     {
         mctrl_print("    none\n");
+    }
+}
+
+/** Print an antenna column of a band, or "-" if the band does not set it. */
+static void print_band_antenna(uint8_t fields, uint8_t bit, uint8_t antenna, int width)
+{
+    if (fields & bit)
+    {
+        mctrl_print("%-*u", width, antenna);
+    }
+    else
+    {
+        mctrl_print("%-*s", width, "-");
     }
 }
 
@@ -423,12 +454,14 @@ static void print_band_tlvs(const uint8_t *buf, size_t len, unsigned int marked)
         end = le32toh(band.end_khz);
         if (n++ == 0)
         {
-            mctrl_print("       %-*s%-*s%s\n",
+            mctrl_print("       %-*s%-*s%-*s%s\n",
                         BAND_COL_FREQ_RANGE_WIDTH,
                         "Range",
                         BAND_COL_GAIN_WIDTH,
                         "Gain",
-                        "Antenna");
+                        BAND_COL_TX_WIDTH,
+                        "TX",
+                        "RX");
         }
         if ((start == 0) && (end == UINT32_MAX))
         {
@@ -461,14 +494,15 @@ static void print_band_tlvs(const uint8_t *buf, size_t len, unsigned int marked)
                     range,
                     BAND_COL_GAIN_WIDTH,
                     gain);
-        if (band.fields & MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_TX_ANTENNA)
-        {
-            mctrl_print("%u\n", band.tx_antenna);
-        }
-        else
-        {
-            mctrl_print("-\n");
-        }
+        print_band_antenna(band.fields,
+                           MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_TX_ANTENNA,
+                           band.tx_antenna,
+                           BAND_COL_TX_WIDTH);
+        print_band_antenna(band.fields,
+                           MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_RX_ANTENNA,
+                           band.rx_antenna,
+                           0);
+        mctrl_print("\n");
     }
     if (n == 0)
     {
@@ -590,8 +624,10 @@ static int antenna_get(struct morsectrl *mors)
                 "Operating channel:",
                 le32toh(resp->op_freq_khz),
                 resp->op_bw_mhz);
-    mctrl_print("    %-*s%u", LABEL_WIDTH, "Antenna:", resp->tx_antenna);
+    mctrl_print("    %-*s%u", LABEL_WIDTH, "TX antenna:", resp->tx_antenna);
     print_antenna_source(resp->tx_antenna_source, resp->band_in_use);
+    mctrl_print("    %-*s%u", LABEL_WIDTH, "RX antenna:", resp->rx_antenna);
+    print_antenna_source(resp->rx_antenna_source, resp->band_in_use);
     mctrl_print("    %-*s%.2f dBi", LABEL_WIDTH, "Gain:", resp->gain_in_use_qdbi / QDBI_PER_DBI);
     print_gain_source(resp->gain_source, resp->band_in_use);
 

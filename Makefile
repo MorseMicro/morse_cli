@@ -14,7 +14,7 @@ Q = @
 endif
 
 
-override MORSECTRL_VERSION_STRING = "rel_mm8108_2_3_1_2026_Nov_12"
+override MORSECTRL_VERSION_STRING = "rel_mm6108_2_3_0_2026_Nov_08"
 # No default interface for Windows USB; -i is mandatory
 ifneq ($(CONFIG_MORSE_TRANS_USB_WIN),1)
 DEFAULT_INTERFACE_NAME ?= "wlan0"

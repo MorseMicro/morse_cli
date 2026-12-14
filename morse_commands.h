@@ -21,7 +21,7 @@
 #define PACKED                 __attribute__((packed))
 
 #define MORSE_CMD_SEMVER_MAJOR 57
-#define MORSE_CMD_SEMVER_MINOR 31
+#define MORSE_CMD_SEMVER_MINOR 32
 #define MORSE_CMD_SEMVER_PATCH 0
 
 #define MORSE_CMD_TYPE_REQ     BIT(0)
@@ -1214,6 +1214,12 @@ struct PACKED morse_cmd_req_heartbeat
     __le32 flags;
     /** Pulse width in milliseconds, 0 for the default (1 ms). Ignored for a get or a disable. */
     __le32 pulse_width_ms;
+    /**
+     * Minimum gap between two pulses, in milliseconds. The chip does not pulse on a wake that comes
+     * sooner than this after the last pulse. 0 pulses on every wake. Must be less than interval_ms.
+     * Ignored for a get or a disable.
+     */
+    __le32 min_interval_ms;
 };
 
 /**
@@ -1233,6 +1239,8 @@ struct PACKED morse_cmd_resp_heartbeat
     __le32 pulse_count;
     /** Active pulse width in milliseconds, 0 if disabled */
     __le32 pulse_width_ms;
+    /** Active minimum gap between two pulses in milliseconds, 0 if disabled */
+    __le32 min_interval_ms;
 };
 
 /**
