@@ -30,6 +30,18 @@ static struct
 
 int channel_init(struct morsectrl *mors, struct mm_argtable *mm_args)
 {
+#ifdef MORSE_TRANS_USB_WIN
+    MM_INIT_ARGTABLE(mm_args,
+                     "Get channel parameters",
+                     args.all_channels = arg_lit0("a",
+                                                  NULL,
+                                                  "prints all the channel "
+                                                  "information i.e. full, DTIM, and current"),
+                     args.json_format = arg_lit0("j",
+                                                 NULL,
+                                                 "prints full channel information in easily "
+                                                 "parsable JSON format"));
+#else
     MM_INIT_ARGTABLE(
         mm_args,
         "Get (default) or set channel parameters",
@@ -47,6 +59,7 @@ int channel_init(struct morsectrl *mors, struct mm_argtable *mm_args)
                                     NULL,
                                     "prints full channel information in easily "
                                     "parsable JSON format"));
+#endif
     return 0;
 }
 
@@ -119,25 +132,25 @@ int channel(struct morsectrl *mors, int argc, char *argv[])
     cmd_set = TBUFF_TO_REQ(cmd_set_tbuff, struct morse_cmd_req_set_channel);
     resp_get = TBUFF_TO_RSP(rsp_get_tbuff, struct morse_cmd_resp_get_channel);
 
-    if (args.frequency->count)
+    if (args.frequency && args.frequency->count)
     {
         freq_khz = args.frequency->ival[0];
         set_freq = true;
     }
 
-    if (args.operating_bandwidth->count)
+    if (args.operating_bandwidth && args.operating_bandwidth->count)
     {
         op_channel_bandwidth = args.operating_bandwidth->ival[0];
         set_freq = true;
     }
 
-    if (args.primary_bandwidth->count)
+    if (args.primary_bandwidth && args.primary_bandwidth->count)
     {
         primary_channel_bandwidth = args.primary_bandwidth->ival[0];
         set_freq = true;
     }
 
-    if (args.primary_idx->count)
+    if (args.primary_idx && args.primary_idx->count)
     {
         primary_1mhz_channel_index = args.primary_idx->ival[0];
         set_freq = true;

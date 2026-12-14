@@ -1,7 +1,32 @@
-this tool was built for buildroot auto-grab 
+# morse-ctrl
 
-if you want to manually install make sure you have libnl 3 or run
-    $ sudo apt install libnl-3-dev libnl-genl-3-dev libusb-1.0-0-dev pkg-config
-then
-    - make all
-    - make install
+This tool is built for buildroot auto-grab.
+
+## Linux build
+
+To install manually, make sure you have libnl 3, or run:
+
+```
+sudo apt install libnl-3-dev libnl-genl-3-dev libusb-1.0-0-dev pkg-config
+```
+
+Then:
+
+```
+make all
+make install
+```
+
+## Windows build
+
+morse_cli.exe is cross-compiled with mingw-w64. Install the toolchain:
+
+```
+sudo apt install mingw-w64 g++-mingw-w64 -y
+```
+
+Then build:
+
+```
+make MORSE_WIN_BUILD=1 CONFIG_MORSE_TRANS_USB_WIN=1 morse_cli_win
+```

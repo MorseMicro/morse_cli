@@ -304,6 +304,25 @@ struct param_entry params[] = {
         .set_fn = param_set_uint32,
         .get_fn = param_get_uint32,
     },
+    {
+        .id = MORSE_CMD_PARAM_ID_DTIM_EARLY_WAKE,
+        .name = "dtim_early_wake",
+        .help = "Enable/disable DTIM dynamic early wake for the next TBTT receive.",
+        .min_val = 0,
+        .max_val = 1,
+        .set_fn = param_set_uint32,
+        .get_fn = param_get_uint32,
+    },
+    {
+        .id = MORSE_CMD_PARAM_ID_DROP_GROUP_ADDR_TRAFFIC,
+        .name = "drop_group_addr",
+        .help = "Drop group addressed (broadcast/multicast) traffic from the AP. Note that, when "
+                "enabled, broadcast ARP, broadcast deauths, etc. will not be received.",
+        .min_val = 0,
+        .max_val = 1,
+        .set_fn = param_set_uint32,
+        .get_fn = param_get_uint32,
+    },
 };
 
 static int get_line(const char **start, const char *end)
@@ -509,5 +528,7 @@ int set(struct morsectrl *mors, int argc, char *argv[])
     return param_get_set(mors, MORSE_CMD_PARAM_ACTION_SET, argc, argv);
 }
 
+#ifndef MORSE_TRANS_USB_WIN
 MM_CLI_HANDLER_CUSTOM_HELP(get, MM_INTF_REQUIRED, MM_DIRECT_CHIP_SUPPORTED);
 MM_CLI_HANDLER_CUSTOM_HELP(set, MM_INTF_REQUIRED, MM_DIRECT_CHIP_SUPPORTED);
+#endif

@@ -52,7 +52,7 @@ static void get_override_firmware_path(struct morsectrl *mors, char *firmware_fu
     char path_buf[MAX_PATH];
     char content_buf[MAX_PATH];
     const char *phy_name_path_fmt = "/sys/class/net/%s/phy80211/name";
-    const char *sysfs_path_fmt = "/sys/class/ieee80211/%s/device/firmware_path";
+    const char *sysfs_path_fmt = "/sys/class/net/%s/device/firmware_path";
     const char *debugfs_path_fmt = "/sys/kernel/debug/ieee80211/%s/morse/firmware_path";
 #ifndef CONFIG_ANDROID
     const char *firmware_path_fmt = "/lib/firmware/%s";
@@ -61,27 +61,21 @@ static void get_override_firmware_path(struct morsectrl *mors, char *firmware_fu
 #endif
 
     const char *interface_name;
-    char *phy_name;
-    char phy_name_buf[64];
     char *firmware_path;
 
-    /* Get wlan interface name*/
+    /* Get interface name */
     interface_name = morsectrl_transport_get_ifname(mors->transport);
     if (!interface_name)
     {
-        interface_name = DEFAULT_INTERFACE_NAME;
-    }
-
-    /* Find phy interface name */
-    snprintf(path_buf, sizeof(path_buf), phy_name_path_fmt, interface_name);
-    phy_name = get_word_from_file(path_buf, phy_name_buf, sizeof(phy_name_buf));
-    if (!phy_name)
-    {
+#ifdef MORSE_TRANS_USB_WIN
         return;
+#else
+        interface_name = DEFAULT_INTERFACE_NAME;
+#endif
     }
 
-    /* Substitute phy name into format and find firmware_path in sysfs */
-    snprintf(path_buf, sizeof(path_buf), sysfs_path_fmt, phy_name);
+    /* Substitute interface name into format and find firmware_path in sysfs */
+    snprintf(path_buf, sizeof(path_buf), sysfs_path_fmt, interface_name);
     firmware_path = get_word_from_file(path_buf, content_buf, sizeof(content_buf));
 
     /* If the firmware_path doesn't exist in sysfs, attempt to find it in debugfs (old
@@ -89,6 +83,17 @@ static void get_override_firmware_path(struct morsectrl *mors, char *firmware_fu
      */
     if (!firmware_path)
     {
+        char *phy_name;
+        char phy_name_buf[64];
+
+        /* Find phy interface name */
+        snprintf(path_buf, sizeof(path_buf), phy_name_path_fmt, interface_name);
+        phy_name = get_word_from_file(path_buf, phy_name_buf, sizeof(phy_name_buf));
+        if (!phy_name)
+        {
+            return;
+        }
+
         /* Substitute phy name into format and find firmware_path in debugfs */
         snprintf(path_buf, sizeof(path_buf), debugfs_path_fmt, phy_name);
         firmware_path = get_word_from_file(path_buf, content_buf, sizeof(content_buf));
@@ -176,6 +181,10 @@ int stats_init(struct morsectrl *mors, struct mm_argtable *mm_args)
                          args.phy_core = arg_lit0("u", NULL, "read statistics from the PHY core"),
                          args.reset = arg_lit0("r", NULL, "reset the statistics"),
                          ARGUMENTS_COMMON);
+#ifdef MORSE_TRANS_USB_WIN
+        /* Windows USB has no default firmware path */
+        args.firmware_path->hdr.mincount = 1;
+#endif
     }
     return 0;
 }

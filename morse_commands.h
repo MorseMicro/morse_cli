@@ -21,7 +21,7 @@
 #define PACKED                 __attribute__((packed))
 
 #define MORSE_CMD_SEMVER_MAJOR 57
-#define MORSE_CMD_SEMVER_MINOR 20
+#define MORSE_CMD_SEMVER_MINOR 31
 #define MORSE_CMD_SEMVER_PATCH 0
 
 #define MORSE_CMD_TYPE_REQ     BIT(0)
@@ -63,9 +63,8 @@ enum morse_cmd_id
     MORSE_CMD_ID_ARP_PERIODIC_REFRESH = 0x0046,
     MORSE_CMD_ID_SET_TCP_KEEPALIVE = 0x0047,
     MORSE_CMD_ID_FORCE_POWER_MODE = 0x0048,
-    MORSE_CMD_ID_NET_IP = 0x004D,
-    MORSE_CMD_ID_TCP_PERIODIC = 0x004E,
     MORSE_CMD_ID_RTC = 0x0055,
+    MORSE_CMD_ID_HEARTBEAT = 0x0057,
 
     /* HMI commands starting at 0x0780 */
     MORSE_CMD_ID_HMI_CREATE_LINK = 0x0780,
@@ -112,6 +111,7 @@ enum morse_cmd_id
     /* Test commands starting at 0x8000 */
     MORSE_CMD_ID_OTP = 0x8014,
     MORSE_CMD_ID_MAX_AMPDU_LENGTH = 0x8016,
+    MORSE_CMD_ID_ANTENNA_CONFIG = 0x801A,
     MORSE_CMD_ID_GPIO_CONTROL = 0x811B,
     MORSE_CMD_ID_MEDIUM_EVAL = 0x811C,
 
@@ -121,6 +121,8 @@ enum morse_cmd_id
     /* Deprecated commands - do not use */
     MORSE_CMD_ID_BLOCKACK = 0x0017,
     MORSE_CMD_ID_CFG_ACI_SCAN = 0x001F,
+    MORSE_CMD_ID_NET_IP = 0x004D,
+    MORSE_CMD_ID_TCP_PERIODIC = 0x004E,
     MORSE_CMD_ID_START_SAMPLE_PLAY = 0x8002,
     MORSE_CMD_ID_STOP_SAMPLE_PLAY = 0x8003,
     MORSE_CMD_ID_SEND_PACKET_AS_AMPDU = 0x8004,
@@ -154,6 +156,7 @@ enum morse_cmd_boot_code
     MORSE_CMD_BOOT_CODE_BCF_REGDOM_LEN_INVALID = 6,
     MORSE_CMD_BOOT_CODE_BCF_REGDOM_CRC_INVALID = 7,
     MORSE_CMD_BOOT_CODE_BCF_PARSE_FAIL = 8,
+    MORSE_CMD_BOOT_CODE_BCF_VALUE_UNSUPPORTED = 9,
     MORSE_CMD_BOOT_CODE_COMPLETE = 255,
 };
 
@@ -1140,139 +1143,6 @@ struct PACKED morse_cmd_req_force_power_mode
     __le32 mode;
 };
 
-enum morse_cmd_net_ip_subcmd
-{
-    MORSE_CMD_NET_IP_SUBCMD_CONFIG = 1,
-    MORSE_CMD_NET_IP_SUBCMD_START = 2,
-};
-
-enum morse_cmd_net_ip_config_val
-{
-    MORSE_CMD_NET_IP_CONFIG_VAL_IP = BIT(0),
-    MORSE_CMD_NET_IP_CONFIG_VAL_NETMASK = BIT(1),
-    MORSE_CMD_NET_IP_CONFIG_VAL_GATEWAY = BIT(2),
-    MORSE_CMD_NET_IP_CONFIG_VAL_GATEWAY_MAC = BIT(3),
-};
-
-/**
- * Command structure for @ref MORSE_CMD_NET_IP_SUBCMD_CONFIG. Configure the IP information of the
- * local IP endpoint on chip.
- */
-struct PACKED morse_cmd_net_ip_configure
-{
-    /** Bitfield of flags described by @ref morse_cmd_net_ip_config_val */
-    __le32 flags;
-    /**
-     * Local IP address (32-bit network-endian format) to assign to the network endpoint. Specify
-     * MORSE_CMD_NET_IP_CONFIG_VAL_IP in flags to set.
-     */
-    __be32 ip;
-    /**
-     * Netmask applied to the local IP address (32-bit network-endian format). Specify
-     * MORSE_CMD_NET_IP_CONFIG_VAL_NETMASK in flags to set.
-     */
-    __be32 netmask;
-    /**
-     * The gateway IP address (32-bit network-endian format). Specify
-     * MORSE_CMD_NET_IP_CONFIG_VAL_GATEWAY in flags to set.
-     */
-    __be32 gateway;
-    /** The gateway MAC address. Specify MORSE_CMD_NET_IP_CONFIG_VAL_GATEWAY_MAC in flags to set. */
-    uint8_t gateway_mac[MORSE_CMD_MAC_ADDR_LEN];
-};
-
-/**
- * @brief Request message for NET_IP
- */
-struct PACKED morse_cmd_req_net_ip
-{
-    /** NET_IP subcommand @ref morse_cmd_net_ip_subcmd */
-    __le32 sub_cmd;
-
-    union
-    {
-        struct morse_cmd_net_ip_configure configure;
-    };
-};
-
-enum morse_cmd_tcp_periodic_subcmd
-{
-    MORSE_CMD_TCP_PERIODIC_SUBCMD_CONFIG = 1,
-    MORSE_CMD_TCP_PERIODIC_SUBCMD_CONNECT = 2,
-    MORSE_CMD_TCP_PERIODIC_SUBCMD_TX = 3,
-    MORSE_CMD_TCP_PERIODIC_SUBCMD_DISCONNECT = 4,
-};
-
-enum morse_cmd_tcp_periodic_config_val
-{
-    MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_PERIODICITY = BIT(0),
-    MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_PAYLOAD = BIT(1),
-    MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_EVT_ON_DISCONNECT = BIT(2),
-};
-
-/**
- * Command structure for @ref MORSE_CMD_TCP_PERIODIC_SUBCMD_CONFIG. This command will control the
- * behaviour of TCP transmission.
- */
-struct PACKED morse_cmd_tcp_periodic_config
-{
-    /** Bitfield of flags described by @ref morse_cmd_tcp_periodic_config_val */
-    __le32 flags;
-    /**
-     * Periodicity of transmission (seconds). Specify MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_PERIODICITY
-     * in flags to set.
-     */
-    __le32 periodicity_s;
-    /**
-     * Length of the payload being set (bytes). Observed when
-     * MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_PAYLOAD in flags is set.
-     */
-    __le32 payload_len;
-    /**
-     * When set to 1, the chip will generate an event when the socket is closed or disconnected.
-     * Specify MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_EVT_ON_DISCONNECT in flags to set or clear.
-     */
-    __le32 evt_on_disconnect;
-    /**
-     * The periodic payload to trasmit. Specify MORSE_CMD_TCP_PERIODIC_CONFIG_VAL_PAYLOAD in flags
-     * to set.
-     */
-    uint8_t payload[];
-};
-
-/**
- * Command structure for @ref MORSE_CMD_TCP_PERIODIC_SUBCMD_CONNECT. This command will open a TCP
- * socket to {remote ip}:{remote port}. If the MAC address of the remote IP address is known it can
- * be optionally supplied via {remote_mac}.
- */
-struct PACKED morse_cmd_tcp_periodic_connect
-{
-    /** Remote IP address (32-bit network-endian format) */
-    __be32 remote_ip;
-    /** Remote port (16-bit network-endian format) */
-    __be16 remote_port;
-    /** Remote MAC address of destination (optional, zeroed) */
-    uint8_t remote_mac[MORSE_CMD_MAC_ADDR_LEN];
-};
-
-/**
- * @brief Request message for TCP_PERIODIC
- *
- * Under some modes of operation, an offloaded TCP/IP socket may be opened on chip. Arbitrary TCP
- * data can be periodically transmitted from this socket.
- */
-struct PACKED morse_cmd_req_tcp_periodic
-{
-    /** Subcommand @ref morse_cmd_tcp_periodic_subcmd */
-    __le32 sub_cmd;
-
-    union
-    {
-        struct morse_cmd_tcp_periodic_config configure;
-        struct morse_cmd_tcp_periodic_connect connect;
-    };
-};
-
 /**
  * @brief Request message for RTC
  *
@@ -1298,6 +1168,71 @@ struct PACKED morse_cmd_resp_rtc
 {
     /** Current microseconds since the POSIX Epoch (1970-01-01 00:00:00 +0000 (UTC)) */
     __le64 epoch_time_us;
+};
+
+/**
+ * Drive the GPIO low for the pulse and release it between pulses. When clear (the default) the GPIO
+ * is driven high for the pulse.
+ */
+#define MORSE_CMD_HEARTBEAT_FLAGS_ACTIVE_LOW BIT(0)
+
+/** Value reported in the response when no GPIO is configured */
+#define MORSE_CMD_HEARTBEAT_GPIO_NONE -1
+
+enum morse_cmd_heartbeat_opcode
+{
+    /** Apply the configuration in the request. Rejected if already enabled */
+    MORSE_CMD_HEARTBEAT_OPCODE_ENABLE = 0,
+    /** Return the active configuration without changing it */
+    MORSE_CMD_HEARTBEAT_OPCODE_GET = 1,
+    /** Stop the heartbeat and release the GPIO */
+    MORSE_CMD_HEARTBEAT_OPCODE_DISABLE = 2,
+};
+
+/**
+ * @brief Request message for HEARTBEAT
+ *
+ * Enable, disable or read back the heartbeat configuration. An enable is rejected while the
+ * heartbeat is already enabled, so changing the interval, GPIO or polarity takes a disable followed
+ * by an enable. The interval, GPIO and polarity are all carried in this one request.
+ */
+struct PACKED morse_cmd_req_heartbeat
+{
+    /** Action to perform [enum morse_cmd_heartbeat_opcode] */
+    __le32 opcode;
+    /**
+     * Maximum gap between two heartbeat pulses, in milliseconds. The actual gap may be shorter when
+     * the chip is awake for other reasons. Ignored for a get or a disable.
+     */
+    __le32 interval_ms;
+    /**
+     * GPIO to pulse. Must be within the range supported by the chip and must not already be claimed
+     * by another firmware feature. Ignored for a get or a disable.
+     */
+    __sle32 gpio;
+    /** Configuration flags [MORSE_CMD_HEARTBEAT_FLAGS_*]. Ignored for a get or a disable. */
+    __le32 flags;
+    /** Pulse width in milliseconds, 0 for the default (1 ms). Ignored for a get or a disable. */
+    __le32 pulse_width_ms;
+};
+
+/**
+ * @brief Response message for HEARTBEAT
+ *
+ * The heartbeat configuration in force after this command was applied.
+ */
+struct PACKED morse_cmd_resp_heartbeat
+{
+    /** Active maximum gap between two pulses in milliseconds, 0 if disabled */
+    __le32 interval_ms;
+    /** Active GPIO, -1 if no GPIO is configured */
+    __sle32 gpio;
+    /** Active configuration flags [MORSE_CMD_HEARTBEAT_FLAGS_*] */
+    __le32 flags;
+    /** Number of pulses emitted since the heartbeat was last enabled */
+    __le32 pulse_count;
+    /** Active pulse width in milliseconds, 0 if disabled */
+    __le32 pulse_width_ms;
 };
 
 /**
@@ -2021,6 +1956,156 @@ struct PACKED morse_cmd_resp_otp
     __le32 bank_val;
 };
 
+
+#define MORSE_CMD_ANTENNA_CONFIG_MAX_ANTENNAS 4
+
+/** Maximum number of bands. */
+#define MORSE_CMD_ANTENNA_CONFIG_MAX_BANDS 8
+
+enum morse_cmd_antenna_config_opcode
+{
+    MORSE_CMD_ANTENNA_CONFIG_OPCODE_GET = 0,
+    MORSE_CMD_ANTENNA_CONFIG_OPCODE_SET = 1,
+    MORSE_CMD_ANTENNA_CONFIG_OPCODE_CLEAR = 2,
+};
+
+enum morse_cmd_antenna_config_tlv_tag
+{
+    /** Padding, no value */
+    MORSE_CMD_ANTENNA_CONFIG_TLV_TAG_PAD = 0,
+    /** SET request and GET response. One band override. @ref struct morse_cmd_antenna_config_band
+     */
+    MORSE_CMD_ANTENNA_CONFIG_TLV_TAG_BAND = 1,
+    /** GET response only. Gain of one antenna as the BCF declares it. @ref struct
+     * morse_cmd_antenna_config_bcf_gain */
+    MORSE_CMD_ANTENNA_CONFIG_TLV_TAG_BCF_GAIN = 2,
+};
+
+enum morse_cmd_antenna_config_band_fields
+{
+    /** @c gain_qdbi is set. Needs TX_ANTENNA. Unset, the BCF gain for the TX antenna applies. */
+    MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_GAIN = BIT(0),
+    /** @c tx_antenna is set. Unset, the BCF TX antenna applies. */
+    MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_TX_ANTENNA = BIT(1),
+    /** @c rx_antenna is set. Unset, the BCF RX antenna applies. */
+    MORSE_CMD_ANTENNA_CONFIG_BAND_FIELDS_RX_ANTENNA = BIT(2),
+};
+
+enum morse_cmd_antenna_config_antenna_selector
+{
+    /** The BCF channel row, or antenna 1 when the channel has no row or its row names no antenna */
+    MORSE_CMD_ANTENNA_CONFIG_ANTENNA_SELECTOR_BCF = 0,
+    /** A band override */
+    MORSE_CMD_ANTENNA_CONFIG_ANTENNA_SELECTOR_BAND = 1,
+    /** The host's antenna command */
+    MORSE_CMD_ANTENNA_CONFIG_ANTENNA_SELECTOR_MANUAL = 2,
+};
+
+enum morse_cmd_antenna_config_gain_source
+{
+    /** The BCF's gain for the antenna in use */
+    MORSE_CMD_ANTENNA_CONFIG_GAIN_SOURCE_BCF = 0,
+    /** The band override covering the operating centre frequency */
+    MORSE_CMD_ANTENNA_CONFIG_GAIN_SOURCE_BAND = 1,
+};
+
+/**
+ * Header of every ANTENNA_CONFIG TLV. @c tag sets the layout of @c value.
+ */
+struct PACKED morse_cmd_antenna_config_tlv
+{
+    /** @ref enum morse_cmd_antenna_config_tlv_tag */
+    __le16 tag;
+    /** Length of @c value in bytes */
+    __le16 len;
+    /** TLV data */
+    uint8_t value[];
+};
+
+/**
+ * Gain of one antenna as the BCF declares it. Value of a BCF_GAIN TLV.
+ */
+struct PACKED morse_cmd_antenna_config_bcf_gain
+{
+    /** Antenna, 1 to 4 */
+    uint8_t antenna;
+    /** Declared gain, quarter-dBi, signed */
+    int8_t gain_qdbi;
+};
+
+/**
+ * One frequency band. Value of a BAND TLV.
+ */
+struct PACKED morse_cmd_antenna_config_band
+{
+    /** Lowest frequency in the band (kHz) */
+    __le32 start_khz;
+    /** Highest frequency in the band (kHz) */
+    __le32 end_khz;
+    /** Flags (unused) */
+    __le32 flags;
+    /** Bitmap of the values below that are set. @ref enum morse_cmd_antenna_config_band_fields */
+    uint8_t fields;
+    /** Declared gain inside the band, quarter-dBi, signed */
+    int8_t gain_qdbi;
+    /** TX antenna inside the band, 1 to 4 */
+    uint8_t tx_antenna;
+    /** RX antenna inside the band, 1 to 4 */
+    uint8_t rx_antenna;
+};
+
+/**
+ * @brief Request message for ANTENNA_CONFIG
+ *
+ * Get, set or clear the host antenna configuration.
+ */
+struct PACKED morse_cmd_req_antenna_config
+{
+    /** @ref enum morse_cmd_antenna_config_opcode */
+    uint8_t opcode;
+    /**
+     * SET: the band overrides as BAND TLVs, in the order they are checked @ref struct
+     * morse_cmd_antenna_config_tlv. GET and CLEAR: empty.
+     */
+    uint8_t variable[];
+};
+
+/**
+ * @brief Response message for ANTENNA_CONFIG
+ *
+ * GET only. The antennas and declared gain in use and where each came from, then the BCF gains and
+ * the host configuration as TLVs. SET and CLEAR return the status alone.
+ */
+struct PACKED morse_cmd_resp_antenna_config
+{
+    /** TX antenna in use, 1 to 4 */
+    uint8_t tx_antenna;
+    /** What selected the TX antenna in use. @ref enum morse_cmd_antenna_config_antenna_selector */
+    uint8_t tx_antenna_source;
+    /** Where the declared gain in use came from. @ref enum morse_cmd_antenna_config_gain_source */
+    uint8_t gain_source;
+    /** Declared gain the power calculation is using, quarter-dBi */
+    int8_t gain_in_use_qdbi;
+    /** Operating bandwidth the fields above apply to (MHz) */
+    uint8_t op_bw_mhz;
+    /** Operating centre frequency the fields above apply to (kHz) */
+    __le32 op_freq_khz;
+    /** RX antenna in use, 1 to 4 */
+    uint8_t rx_antenna;
+    /** What selected the RX antenna in use. @ref enum morse_cmd_antenna_config_antenna_selector */
+    uint8_t rx_antenna_source;
+    /**
+     * Band override the antennas and gain in use were chosen from, 1 for the first band in the
+     * list, or 0 if no band covers the operating centre frequency
+     */
+    uint8_t band_in_use;
+    /**
+     * A BCF_GAIN TLV for each antenna, then the band overrides as BAND TLVs in the order they are
+     * checked. @ref struct morse_cmd_antenna_config_tlv
+     */
+    uint8_t variable[];
+};
+
 /**
  * @brief Request message for MAX_AMPDU_LENGTH
  */
@@ -2136,7 +2221,16 @@ enum morse_cmd_param_id
     MORSE_CMD_PARAM_ID_SCAN_INTERVAL_LIMIT_S = 36,
     /** Enable/Disable feedback for each MPDU in an AMPDU. */
     MORSE_CMD_PARAM_ID_AMPDU_FEEDBACK = 37,
-    MORSE_CMD_PARAM_ID_LAST = 38,
+    MORSE_CMD_PARAM_ID_TRAFFIC_CONTROL_INT = 38,
+    /** Enable/disable DTIM dynamic early wake for the next TBTT receive. */
+    MORSE_CMD_PARAM_ID_DTIM_EARLY_WAKE = 39,
+    MORSE_CMD_PARAM_ID_DROP_GROUP_ADDR_TRAFFIC = 40,
+    /** Maximum time that a TX status is held before it is flushed. */
+    MORSE_CMD_PARAM_ID_TX_STATUS_FLUSH_TIMEOUT_MS = 41,
+    /** Cumulative airtime (represented by buffered TX statuses) that will trigger a flush. Zero to
+     * disable. */
+    MORSE_CMD_PARAM_ID_TX_STATUS_FLUSH_AIRTIME_US = 42,
+    MORSE_CMD_PARAM_ID_LAST = 43,
 };
 
 /**

@@ -25,6 +25,26 @@
 #define MORSE_VENDOR_WIPHY_CMD_TO_MORSE 0x01
 #define NL80211_BUFFER_SIZE             (8192)
 
+#define MORSE_DRIVER_PREFIX             "morse"
+#define MORSE_CMD_GENL_NAME "morse_commands"
+/** @brief morse_commands netlink attribute for holding command data. */
+#define MORSE_CMD_GENL_A_DATA (1)
+/** @brief morse_commands netlink attribute for holding target interface index. */
+#define MORSE_CMD_GENL_A_IFINDEX (2)
+/** @brief morse_commands netlink command for sending commands to the chip. */
+#define MORSE_CMD_GENL_CMD_DIRECT_TO_HW (1)
+
+/**
+ * @brief Netlink family to send the command.
+ */
+enum netlink_family
+{
+    NETLINK_FAMILY_NULL = 0,
+    /** For sending commands to morse driver in SoftMAC/FullMAC mode. */
+    NETLINK_FAMILY_NL80211,
+    NETLINK_FAMILY_MORSE_CMD_GENL,
+};
+
 static const struct morsectrl_transport_ops nl80211_ops;
 
 /** @brief Configuration for the NL80211 interface. */
@@ -38,6 +58,7 @@ struct morsectrl_nl80211_state
 {
     int interface_index;
     int wiphy_index;
+    enum netlink_family family;
     int nl80211_id;
     size_t *len;
     uint8_t *data;
@@ -187,8 +208,8 @@ static int morsectrl_nl80211_receive_handler(struct nl_msg *msg, void *arg)
 {
     struct morsectrl_transport *transport = (struct morsectrl_transport *)arg;
     struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
-    struct nlattr *attr;
     struct morsectrl_nl80211_state *state;
+    struct nlattr *attr = NULL;
     uint8_t *data;
     int len;
 
@@ -206,7 +227,15 @@ static int morsectrl_nl80211_receive_handler(struct nl_msg *msg, void *arg)
         nl_msg_dump(msg, stdout);
     }
 
-    attr = nla_find(genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), NL80211_ATTR_VENDOR_DATA);
+    if (state->family == NETLINK_FAMILY_NL80211)
+    {
+        attr =
+            nla_find(genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), NL80211_ATTR_VENDOR_DATA);
+    }
+    else if (state->family == NETLINK_FAMILY_MORSE_CMD_GENL)
+    {
+        attr = nla_find(genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), MORSE_CMD_GENL_A_DATA);
+    }
     if (!attr)
     {
         morsectrl_nl80211_error(0, "Vendor data attribute missing");
@@ -267,6 +296,46 @@ static int morsectrl_nl80211_phy_lookup(const char *name)
     return phy_id;
 }
 
+/**
+ * @brief Look up interface to decide which netlink family to use.
+ *
+ * @param name network device interface name. e.g wlan0, eth1
+ *
+ * @return enum netlink_family
+ */
+static enum netlink_family morsectrl_nl80211_netlink_family_lookup(const char *name)
+{
+    char buf[DEVICE_NAME_LEN];
+    char link[DEVICE_NAME_LEN];
+    char *driver;
+    int len;
+
+    /* check if we should use NL80211 */
+    snprintf(buf, sizeof(buf), "/sys/class/net/%s/phy80211/index", name);
+    if (access(buf, F_OK) == 0)
+    {
+        return NETLINK_FAMILY_NL80211;
+    }
+
+    /* fallback to using morse_commands */
+    snprintf(buf, sizeof(buf), "/sys/class/net/%s/device/driver", name);
+    len = readlink(buf, link, DEVICE_NAME_LEN - 1);
+    if (len < 0)
+    {
+        return NETLINK_FAMILY_NULL;
+    }
+
+    link[len] = '\0';
+    driver = strrchr(link, '/');
+    driver = driver ? driver + 1 : link;
+    if (strncmp(driver, MORSE_DRIVER_PREFIX, strlen(MORSE_DRIVER_PREFIX)) == 0)
+    {
+        return NETLINK_FAMILY_MORSE_CMD_GENL;
+    }
+
+    return NETLINK_FAMILY_NULL;
+}
+
 static int morsectrl_nl80211_init(struct morsectrl_transport *transport)
 {
     struct morsectrl_nl80211_state *state;
@@ -284,6 +353,7 @@ static int morsectrl_nl80211_init(struct morsectrl_transport *transport)
     cfg = nl80211_cfg(transport);
     state = nl80211_state(transport);
     state->interface_index = if_nametoindex(cfg->interface_name);
+    state->family = morsectrl_nl80211_netlink_family_lookup(cfg->interface_name);
     state->wiphy_index = -1;
 
     if (state->interface_index == 0)
@@ -296,6 +366,14 @@ static int morsectrl_nl80211_init(struct morsectrl_transport *transport)
             morsectrl_nl80211_error(state->wiphy_index, "Invalid wiphy or interface index");
             return ret;
         }
+        state->family = NETLINK_FAMILY_NL80211;
+    }
+
+    if (state->family == NETLINK_FAMILY_NULL)
+    {
+        ret = -ETRANSNL80211ERR;
+        morsectrl_nl80211_error(ret, "Invalid interface");
+        return ret;
     }
 
     state->wait_for_ack = false;
@@ -324,7 +402,14 @@ static int morsectrl_nl80211_init(struct morsectrl_transport *transport)
                &option_value,
                sizeof(option_value));
 #endif
-    state->nl80211_id = genl_ctrl_resolve(state->nl_socket, "nl80211");
+    if (state->family == NETLINK_FAMILY_NL80211)
+    {
+        state->nl80211_id = genl_ctrl_resolve(state->nl_socket, "nl80211");
+    }
+    else
+    {
+        state->nl80211_id = genl_ctrl_resolve(state->nl_socket, MORSE_CMD_GENL_NAME);
+    }
     if (state->nl80211_id < 0)
     {
         ret = -ENOENT;
@@ -437,10 +522,12 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
                                   struct morsectrl_transport_buff *cmd,
                                   struct morsectrl_transport_buff *resp)
 {
-    int ret = ETRANSSUCC;
-    void *header;
     struct morsectrl_nl80211_state *state;
+    int ret = ETRANSSUCC;
     struct nl_msg *msg;
+    void *header;
+    int nl_cmd;
+    int nl_data;
 
     if (!transport)
     {
@@ -451,6 +538,17 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
     state->data = resp->data;
     state->len = &resp->data_len;
 
+    if (state->family == NETLINK_FAMILY_MORSE_CMD_GENL)
+    {
+        nl_cmd = MORSE_CMD_GENL_CMD_DIRECT_TO_HW;
+        nl_data = MORSE_CMD_GENL_A_DATA;
+    }
+    else
+    {
+        nl_cmd = NL80211_CMD_VENDOR;
+        nl_data = NL80211_ATTR_VENDOR_DATA;
+    }
+
     msg = nlmsg_alloc();
     if (msg == NULL)
     {
@@ -459,8 +557,7 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
         goto exit;
     }
 
-    header =
-        genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, state->nl80211_id, 0, 0, NL80211_CMD_VENDOR, 0);
+    header = genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, state->nl80211_id, 0, 0, nl_cmd, 0);
     if (header == NULL)
     {
         ret = -ENOMEM;
@@ -468,19 +565,26 @@ static int morsectrl_nl80211_send(struct morsectrl_transport *transport,
         goto exit_message_free;
     }
 
-    NLA_PUT_U32(msg, NL80211_ATTR_VENDOR_ID, MORSE_OUI);
-    if (state->wiphy_index >= 0)
+    if (state->family == NETLINK_FAMILY_MORSE_CMD_GENL)
     {
-        NLA_PUT_U32(msg, NL80211_ATTR_WIPHY, state->wiphy_index);
-        NLA_PUT_U32(msg, NL80211_ATTR_VENDOR_SUBCMD, MORSE_VENDOR_WIPHY_CMD_TO_MORSE);
+        NLA_PUT_U32(msg, MORSE_CMD_GENL_A_IFINDEX, state->interface_index);
     }
     else
     {
-        NLA_PUT_U32(msg, NL80211_ATTR_IFINDEX, state->interface_index);
-        NLA_PUT_U32(msg, NL80211_ATTR_VENDOR_SUBCMD, MORSE_VENDOR_CMD_TO_MORSE);
+        NLA_PUT_U32(msg, NL80211_ATTR_VENDOR_ID, MORSE_OUI);
+        if (state->wiphy_index >= 0)
+        {
+            NLA_PUT_U32(msg, NL80211_ATTR_WIPHY, state->wiphy_index);
+            NLA_PUT_U32(msg, NL80211_ATTR_VENDOR_SUBCMD, MORSE_VENDOR_WIPHY_CMD_TO_MORSE);
+        }
+        else
+        {
+            NLA_PUT_U32(msg, NL80211_ATTR_IFINDEX, state->interface_index);
+            NLA_PUT_U32(msg, NL80211_ATTR_VENDOR_SUBCMD, MORSE_VENDOR_CMD_TO_MORSE);
+        }
     }
 
-    NLA_PUT(msg, NL80211_ATTR_VENDOR_DATA, cmd->data_len, cmd->data);
+    NLA_PUT(msg, nl_data, cmd->data_len, cmd->data);
 
     state->wait_for_ack = true;
     state->last_kernel_error = 0;
@@ -604,6 +708,11 @@ static int morsectrl_nl80211_cmd_connect(struct morsectrl_transport *transport,
     }
 
     state = nl80211_state(transport);
+    if (state->family != NETLINK_FAMILY_NL80211)
+    {
+        morsectrl_nl80211_error(ret, "Connect requires an nl80211 interface");
+        return -ETRANSNOTSUP;
+    }
 
     mcid = genl_ctrl_resolve_grp(state->nl_socket, "nl80211", "mlme");
     if (mcid < 0)
@@ -723,6 +832,11 @@ static int morsectrl_nl80211_cmd_disconnect(struct morsectrl_transport *transpor
     }
 
     state = nl80211_state(transport);
+    if (state->family != NETLINK_FAMILY_NL80211)
+    {
+        morsectrl_nl80211_error(ret, "Disconnect requires an nl80211 interface");
+        return -ETRANSNOTSUP;
+    }
 
     msg = nlmsg_alloc();
     if (msg == NULL)

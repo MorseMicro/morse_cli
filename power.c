@@ -64,4 +64,6 @@ exit:
     return ret;
 }
 
+#ifndef MORSE_TRANS_USB_WIN
 MM_CLI_HANDLER(power, MM_INTF_REQUIRED, MM_DIRECT_CHIP_SUPPORTED);
+#endif

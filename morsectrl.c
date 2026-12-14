@@ -25,6 +25,22 @@ char TOOL_NAME[] = "morse_cli";
 #define MORSECTRL_VERSION_STRING "Undefined"
 #endif
 
+#ifdef MORSE_TRANS_USB_WIN
+#define IFACE_HELP_DEFAULT "Specify the interface for the transport (required)."
+#else
+#define IFACE_HELP_DEFAULT \
+    "Specify the interface for the transport (default " DEFAULT_INTERFACE_NAME ")."
+#endif
+
+/* phy<x> lookup needs nl80211, which is Linux only */
+#ifdef MORSE_WIN_BUILD
+#define IFACE_HELP_PHY ""
+#else
+#define IFACE_HELP_PHY " A PHY (phy<x>) interface can be specified for some commands."
+#endif
+
+#define IFACE_HELP IFACE_HELP_DEFAULT IFACE_HELP_PHY
+
 enum mm_verbose_usage
 {
     /* Print only the description for each command */
@@ -200,13 +216,7 @@ int main(int argc, char *argv[])
         arg_rem("-h, --help", "Display this help and exit"),
         args.full_help = arg_lit0("H", "help-full", "Display full help and exit"),
         args.debug = arg_lit0("d", "debug", "Show debug messages for given command"),
-        args.iface = arg_str0("i",
-                              "interface",
-                              NULL,
-                              "Specify the interface for the transport "
-                              "(default " DEFAULT_INTERFACE_NAME "). "
-                              "A PHY (phy<x>) interface can be specified "
-                              "for some commands."),
+        args.iface = arg_str0("i", "interface", NULL, IFACE_HELP),
         args.file_opts = arg_str0("f",
                                   "configfile",
                                   NULL,
@@ -223,11 +233,18 @@ int main(int argc, char *argv[])
         args.command = arg_str1(NULL, NULL, "<command> [<param>...]", "Subcommand to run"),
         arg_rem("<command> {-h|--help}", "Detailed help for command"));
 
+#ifndef MORSE_TRANS_USB_WIN
     args.iface->sval[0] = DEFAULT_INTERFACE_NAME;
+#endif
 
     args.command->hdr.flag |= ARG_STOPPARSE;
 
     ret = arg_parse(argc, argv, main_args.argtable);
+
+#ifdef MORSE_TRANS_USB_WIN
+    /* Set after arg_parse() so this only affects the printed syntax */
+    args.iface->hdr.mincount = 1;
+#endif
 
     if (args.debug->count)
     {
@@ -301,6 +318,16 @@ int main(int argc, char *argv[])
             goto exit;
         }
     }
+
+#ifdef MORSE_TRANS_USB_WIN
+    /* -i is mandatory for Windows USB */
+    if (!iface_opts)
+    {
+        mctrl_err("error: argument '-i <interface>' is required!\n");
+        ret = MORSE_ARG_ERR;
+        goto exit;
+    }
+#endif
 
     ret = morsectrl_transport_parse(&mors.transport, mors.debug, trans_opts, iface_opts, cfg_opts);
     if (ret)
@@ -385,10 +412,13 @@ int main(int argc, char *argv[])
             if (handler->direct_chip_supported_cmd != MM_DIRECT_CHIP_SUPPORTED &&
                 !morsectrl_transport_has_driver(mors.transport))
             {
+                /* trans_opts is NULL when -t was omitted */
+                const char *trans_name = morsectrl_transport_name(mors.transport);
+
                 mctrl_err("Command '%s' cannot be used with transport %s\n",
                           handler->name,
-                          trans_opts);
-                mctrl_err("To check valid commands run 'morsectrl -t %s -h'\n", trans_opts);
+                          trans_name);
+                mctrl_err("To check valid commands run '%s -t %s -h'\n", TOOL_NAME, trans_name);
                 ret = ETRANSFTDISPIERR;
                 goto exit;
             }
@@ -423,7 +453,11 @@ int main(int argc, char *argv[])
                 mctrl_err("Command '");
                 for (i = 0; i < argc_tmp; i++)
                 {
-                    mctrl_err("%s", argv_tmp[i]);
+                    /* Requote arguments with spaces so the line can be pasted back */
+                    bool needs_quotes = (argv_tmp[i][0] == '\0') ||
+                                        (strpbrk(argv_tmp[i], " \t") != NULL);
+
+                    mctrl_err(needs_quotes ? "\"%s\"" : "%s", argv_tmp[i]);
                     if (i + 1 != argc_tmp)
                     {
                         mctrl_err(" ");

@@ -96,7 +96,8 @@ static const struct morsectrl_transport_ops *const *get_ops_table_iterator(void)
 
 static bool ops_table_iter_is_first(const struct morsectrl_transport_ops *const *iter)
 {
-    return iter == __start_transport_ops_table;
+    /* The iterator skips the dummy entry, so compare against where it starts */
+    return iter == get_ops_table_iterator();
 }
 
 const struct morsectrl_transport_ops *find_transport_ops(const char *transport_name)

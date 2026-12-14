@@ -11,4 +11,5 @@ morse_cli.exe
 morsecli*
 tmp*
 coverity/
+build/
 unit_tests/build

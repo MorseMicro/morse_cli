@@ -14,15 +14,30 @@ Q = @
 endif
 
 
-override MORSECTRL_VERSION_STRING = "rel_mm8108_2_2_3_2026_Oct_13"
+override MORSECTRL_VERSION_STRING = "rel_mm8108_2_3_1_2026_Nov_12"
+# No default interface for Windows USB; -i is mandatory
+ifneq ($(CONFIG_MORSE_TRANS_USB_WIN),1)
 DEFAULT_INTERFACE_NAME ?= "wlan0"
+endif
 PKG_CONFIG ?= pkg-config
+
+# Object files are built here rather than beside their sources, one subdirectory per target
+# variant. Set it on the command line to relocate the whole build tree, e.g.
+# BUILD_DIR=/tmp/morsectrl-obj. Kept relative by default so buildroot's per-package build
+# directory stays self-contained.
+BUILD_DIR ?= build
 
 MORSECTRL_CFLAGS_COMMON := $(CFLAGS)
 MORSECTRL_CFLAGS_COMMON += -Wall -Werror
 MORSECTRL_CFLAGS_COMMON += -DMORSECTRL_VERSION_STRING="\"$(MORSECTRL_VERSION_STRING)\""
+
+# Workaround for build failures under -std=gnu23
+MORSECTRL_STD ?= gnu17
+MORSECTRL_CFLAGS_COMMON += -std=$(MORSECTRL_STD)
 MORSECTRL_CFLAGS += $(MORSECTRL_CFLAGS_COMMON)
+ifdef DEFAULT_INTERFACE_NAME
 MORSECTRL_CFLAGS += -DDEFAULT_INTERFACE_NAME="\"$(DEFAULT_INTERFACE_NAME)\""
+endif
 MORSECTRL_LDFLAGS_COMMON := $(LDFLAGS)
 
 DEPS := $(wildcard *.h)
@@ -77,7 +92,6 @@ SRCS += boardtype.c
 SRCS += country_code.c
 SRCS += power.c
 SRCS += rc_stats.c
-SRCS += tcp_periodic.c
 SRCS += tx_polar.c
 SRCS += medium_eval.c
 SRCS += connect.c
@@ -85,6 +99,8 @@ SRCS += disconnect.c
 SRCS += hmi.c
 SRCS += rtc.c
 SRCS += gpio.c
+SRCS += antenna.c
+SRCS += heartbeat.c
 SRCS += $(STATS_DECODER_SRCS)
 
 SRCS += transport/transport.c
@@ -104,6 +120,11 @@ MORSECTRL_LDFLAGS := $(MORSECTRL_LDFLAGS_COMMON)
 
 WIN_LDFLAGS += -lws2_32
 
+ifeq ($(CONFIG_MORSE_TRANS_USB_WIN),1)
+	WIN_LDFLAGS += -liphlpapi
+	WIN_LDFLAGS += -lcfgmgr32
+endif
+
 ifeq ($(CONFIG_MORSE_TRANS_NL80211),1)
 	ifeq ($(CFLAGS),)
 		LINUX_CFLAGS += -I${SYSROOT}/usr/include/libnl3
@@ -121,6 +142,11 @@ ifeq ($(CONFIG_MORSE_TRANS_UART_SLIP),1)
 	SRCS += transport/uart_slip.c
 	LINUX_SRCS += transport/uart_linux.c
 	WIN_SRCS += transport/uart_win.c
+endif
+
+ifeq ($(CONFIG_MORSE_TRANS_USB_WIN),1)
+	WIN_SRCS += transport/usb_win.c
+	WIN_CFLAGS += -DMORSE_TRANS_USB_WIN
 endif
 
 ifeq ($(CONFIG_MORSE_TRANS_TCP_SLIP),1)
@@ -202,11 +228,12 @@ all: morse_cli
 
 # As noted in transport.c, the default transport is the first transport linked. Therefore we
 # put LINUX_SRCS before SRCS so that nl80211 has higher priority.
-CLIENT_OBJS = $(patsubst %.c, %_cli.o, $(LINUX_SRCS) $(SRCS))
-CLIENT_OBJS_WIN = $(patsubst %.c, %_cli_win.o, $(SRCS) $(WIN_SRCS))
+CLIENT_OBJS = $(patsubst %.c, $(BUILD_DIR)/cli/%.o, $(LINUX_SRCS) $(SRCS))
+CLIENT_OBJS_WIN = $(patsubst %.c, $(BUILD_DIR)/cli_win/%.o, $(SRCS) $(WIN_SRCS))
 
-%_cli.o: %.c $(DEPS) Makefile
+$(BUILD_DIR)/cli/%.o: %.c $(DEPS) Makefile
 	@echo Compiling $<
+	$(Q) mkdir -p $(@D)
 	$(Q) $(CC) $(MORSE_CLI_CFLAGS) $(LINUX_CFLAGS) -c -o $@ $<
 
 morse_cli: $(CLIENT_OBJS)
@@ -215,20 +242,36 @@ morse_cli: $(CLIENT_OBJS)
 		$(MORSE_CLI_LDFLAGS) $(LINUX_LDFLAGS)
 
 
-%_cli_win.o: %.c $(DEPS) Makefile
+$(BUILD_DIR)/cli_win/%.o: %.c $(DEPS) Makefile
 	@echo Compiling $<
+	$(Q) mkdir -p $(@D)
 	$(Q) $(WIN_CC) $(MORSE_CLI_CFLAGS) $(WIN_CFLAGS) -c -o $@ $<
 
-morse_cli_win: $(CLIENT_OBJS_WIN)
+# Name the PE binary explicitly; the mingw gcc driver would otherwise append .exe
+MORSE_CLI_WIN_BIN := morse_cli.exe
+
+# Alias for the binary target, so make can skip the link when nothing changed
+.PHONY: morse_cli_win
+morse_cli_win: $(MORSE_CLI_WIN_BIN)
+
+$(MORSE_CLI_WIN_BIN): $(CLIENT_OBJS_WIN)
 	@echo Linking $@
-	$(Q) $(WIN_CC) $(MORSE_CLI_CFLAGS) $(WIN_CFLAGS) -o morse_cli $^ \
+	$(Q) $(WIN_CC) $(MORSE_CLI_CFLAGS) $(WIN_CFLAGS) -o $@ $^ \
 		$(MORSE_CLI_LDFLAGS) $(WIN_LDFLAGS)
 
 install_cli:
 	@echo Installing morse_cli to /usr/bin
 	$(Q) cp morse_cli /usr/bin
 
+# morsectrl-pipeline.sh runs "make -j clean all morse_cli_win", and make builds goals in
+# parallel, so clean's rm -rf can race the compiles that are creating object directories.
+# Serialise only that mixed case; a plain "make -j all" keeps full parallelism.
+ifneq (,$(filter clean,$(MAKECMDGOALS)))
+ifneq (1,$(words $(MAKECMDGOALS)))
+.NOTPARALLEL:
+endif
+endif
+
 clean:
-	rm -rf morsectrl morse_cli morse_stats_decoder *.exe output
-	find . -iname '*.o' -exec rm {} \;
+	rm -rf morsectrl morse_cli morse_stats_decoder *.exe output $(BUILD_DIR)
 
